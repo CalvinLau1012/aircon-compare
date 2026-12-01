@@ -32,7 +32,22 @@
     "WRK12MIH1",
     "WRK12MIZC1",
     "WRK12MIZH1",
-    "GWL63RZ"
+    "GWL63RZ",
+    "RS-BU9DK/RU-BU9DK",
+    "RS-BU12DK/RU-BU12DK",
+    "RS-BU18DK/RU-BU18DK",
+    "RS-LZ9DK/RU-LZ9DK",
+    "RS-LZ12DK/RU-LZ12DK",
+    "RS-LZ18DK/RU-LZ18DK",
+    "GWL20RZ",
+    "GWL26RZ",
+    "GWL35RZ",
+    "GWL53RZ",
+    "GWE07RZ",
+    "GWE09RZ",
+    "GWE12RZ",
+    "GWE18RZ",
+    "GWE24RZ"
   ],
   "missingCanonicalModels": [
     "WRK07MIZH1",
@@ -57,7 +72,22 @@
     "WRK12MIH1",
     "WRK12MIZC1",
     "WRK12MIZH1",
-    "GWL63RZ"
+    "GWL63RZ",
+    "RSBU9DKRUBU9DK",
+    "RSBU12DKRUBU12DK",
+    "RSBU18DKRUBU18DK",
+    "RSLZ9DKRULZ9DK",
+    "RSLZ12DKRULZ12DK",
+    "RSLZ18DKRULZ18DK",
+    "GWL20RZ",
+    "GWL26RZ",
+    "GWL35RZ",
+    "GWL53RZ",
+    "GWE07RZ",
+    "GWE09RZ",
+    "GWE12RZ",
+    "GWE18RZ",
+    "GWE24RZ"
   ],
   "coveragePendingReasons": {
     "CWV-24CRFN9-AD5": "target-not-in-configured-comfee-list",
@@ -67,6 +97,15 @@
     "GWA2112BR": "source-route-not-configured",
     "GWA2118BR": "source-route-not-configured",
     "GWA2124BR": "source-route-not-configured",
+    "GWE07RZ": "source-route-not-configured",
+    "GWE09RZ": "source-route-not-configured",
+    "GWE12RZ": "source-route-not-configured",
+    "GWE18RZ": "source-route-not-configured",
+    "GWE24RZ": "source-route-not-configured",
+    "GWL20RZ": "source-route-not-configured",
+    "GWL26RZ": "source-route-not-configured",
+    "GWL35RZ": "source-route-not-configured",
+    "GWL53RZ": "source-route-not-configured",
     "GWL63RZ": "source-route-not-configured",
     "GWT07ES": "stage-source-did-not-cover-target",
     "GWT09ES": "stage-source-did-not-cover-target",
@@ -76,6 +115,12 @@
     "HW-12TR": "source-route-not-configured",
     "HW-18TR": "source-route-not-configured",
     "HW-24TR": "source-route-not-configured",
+    "RS-BU12DK/RU-BU12DK": "source-route-not-configured",
+    "RS-BU18DK/RU-BU18DK": "source-route-not-configured",
+    "RS-BU9DK/RU-BU9DK": "source-route-not-configured",
+    "RS-LZ12DK/RU-LZ12DK": "source-route-not-configured",
+    "RS-LZ18DK/RU-LZ18DK": "source-route-not-configured",
+    "RS-LZ9DK/RU-LZ9DK": "source-route-not-configured",
     "WRK07MIZH1": "stage-source-did-not-cover-target",
     "WRK09MIZH1": "stage-source-did-not-cover-target",
     "WRK12MIC1": "source-route-not-configured",
@@ -88,7 +133,7 @@
     "schemaVersion": 1,
     "kind": "aircon-official-coverage-observation",
     "decision": "queue-kept-pending-coverage",
-    "observedAt": "2026-11-29T22:49:59Z",
+    "observedAt": "2026-12-01T07:12:10Z",
     "observedAtKind": "batch-attempt",
     "stage": 1,
     "targetScoped": true,
@@ -124,7 +169,22 @@
         "WRK12MIH1",
         "WRK12MIZC1",
         "WRK12MIZH1",
-        "GWL63RZ"
+        "GWL63RZ",
+        "RS-BU9DK/RU-BU9DK",
+        "RS-BU12DK/RU-BU12DK",
+        "RS-BU18DK/RU-BU18DK",
+        "RS-LZ9DK/RU-LZ9DK",
+        "RS-LZ12DK/RU-LZ12DK",
+        "RS-LZ18DK/RU-LZ18DK",
+        "GWL20RZ",
+        "GWL26RZ",
+        "GWL35RZ",
+        "GWL53RZ",
+        "GWE07RZ",
+        "GWE09RZ",
+        "GWE12RZ",
+        "GWE18RZ",
+        "GWE24RZ"
       ],
       "canonicalModels": [
         "WRK07MIZH1",
@@ -156,9 +216,24 @@
         "WRK12MIH1",
         "WRK12MIZC1",
         "WRK12MIZH1",
-        "GWL63RZ"
+        "GWL63RZ",
+        "RSBU9DKRUBU9DK",
+        "RSBU12DKRUBU12DK",
+        "RSBU18DKRUBU18DK",
+        "RSLZ9DKRULZ9DK",
+        "RSLZ12DKRULZ12DK",
+        "RSLZ18DKRULZ18DK",
+        "GWL20RZ",
+        "GWL26RZ",
+        "GWL35RZ",
+        "GWL53RZ",
+        "GWE07RZ",
+        "GWE09RZ",
+        "GWE12RZ",
+        "GWE18RZ",
+        "GWE24RZ"
       ],
-      "hash": "sha256:0b3644c8552b119b689aef4b3a3de3197afccc7f1dc692f80565582e3a9fdd6d",
+      "hash": "sha256:fef51a8e862c0dc3eef448da70eb101e9f3a2f6284621b12eeb241c8f95ac6e1",
       "missingModels": [
         "WRK07MIZH1",
         "WRK09MIZH1",
@@ -182,7 +257,22 @@
         "WRK12MIH1",
         "WRK12MIZC1",
         "WRK12MIZH1",
-        "GWL63RZ"
+        "GWL63RZ",
+        "RS-BU9DK/RU-BU9DK",
+        "RS-BU12DK/RU-BU12DK",
+        "RS-BU18DK/RU-BU18DK",
+        "RS-LZ9DK/RU-LZ9DK",
+        "RS-LZ12DK/RU-LZ12DK",
+        "RS-LZ18DK/RU-LZ18DK",
+        "GWL20RZ",
+        "GWL26RZ",
+        "GWL35RZ",
+        "GWL53RZ",
+        "GWE07RZ",
+        "GWE09RZ",
+        "GWE12RZ",
+        "GWE18RZ",
+        "GWE24RZ"
       ],
       "missingCanonicalModels": [
         "WRK07MIZH1",
@@ -207,7 +297,22 @@
         "WRK12MIH1",
         "WRK12MIZC1",
         "WRK12MIZH1",
-        "GWL63RZ"
+        "GWL63RZ",
+        "RSBU9DKRUBU9DK",
+        "RSBU12DKRUBU12DK",
+        "RSBU18DKRUBU18DK",
+        "RSLZ9DKRULZ9DK",
+        "RSLZ12DKRULZ12DK",
+        "RSLZ18DKRULZ18DK",
+        "GWL20RZ",
+        "GWL26RZ",
+        "GWL35RZ",
+        "GWL53RZ",
+        "GWE07RZ",
+        "GWE09RZ",
+        "GWE12RZ",
+        "GWE18RZ",
+        "GWE24RZ"
       ],
       "scriptCoveragePending": [],
       "reasons": {
@@ -218,6 +323,15 @@
         "GWA2112BR": "source-route-not-configured",
         "GWA2118BR": "source-route-not-configured",
         "GWA2124BR": "source-route-not-configured",
+        "GWE07RZ": "source-route-not-configured",
+        "GWE09RZ": "source-route-not-configured",
+        "GWE12RZ": "source-route-not-configured",
+        "GWE18RZ": "source-route-not-configured",
+        "GWE24RZ": "source-route-not-configured",
+        "GWL20RZ": "source-route-not-configured",
+        "GWL26RZ": "source-route-not-configured",
+        "GWL35RZ": "source-route-not-configured",
+        "GWL53RZ": "source-route-not-configured",
         "GWL63RZ": "source-route-not-configured",
         "GWT07ES": "stage-source-did-not-cover-target",
         "GWT09ES": "stage-source-did-not-cover-target",
@@ -227,6 +341,12 @@
         "HW-12TR": "source-route-not-configured",
         "HW-18TR": "source-route-not-configured",
         "HW-24TR": "source-route-not-configured",
+        "RS-BU12DK/RU-BU12DK": "source-route-not-configured",
+        "RS-BU18DK/RU-BU18DK": "source-route-not-configured",
+        "RS-BU9DK/RU-BU9DK": "source-route-not-configured",
+        "RS-LZ12DK/RU-LZ12DK": "source-route-not-configured",
+        "RS-LZ18DK/RU-LZ18DK": "source-route-not-configured",
+        "RS-LZ9DK/RU-LZ9DK": "source-route-not-configured",
         "WRK07MIZH1": "stage-source-did-not-cover-target",
         "WRK09MIZH1": "stage-source-did-not-cover-target",
         "WRK12MIC1": "source-route-not-configured",
@@ -238,7 +358,7 @@
     },
     "emsd": {
       "input": "emsd_空調能源標籤.csv",
-      "snapshotHash": "sha256:a3eb704b2b9daa5537325d8e501619c849645c0970d1533466f2de2071d1b542"
+      "snapshotHash": "sha256:e9656f422b2c545e32aa5146bfb4d883e1dfa49fefb41d12955476be2318a8f4"
     },
     "routes": {
       "WRK07MIZH1": {
@@ -450,6 +570,111 @@
         "source": null,
         "reason": "source-route-not-configured",
         "supported": false
+      },
+      "RS-BU9DK/RU-BU9DK": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "RS-BU12DK/RU-BU12DK": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "RS-BU18DK/RU-BU18DK": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "RS-LZ9DK/RU-LZ9DK": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "RS-LZ12DK/RU-LZ12DK": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "RS-LZ18DK/RU-LZ18DK": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "GWL20RZ": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "GWL26RZ": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "GWL35RZ": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "GWL53RZ": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "GWE07RZ": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "GWE09RZ": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "GWE12RZ": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "GWE18RZ": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "GWE24RZ": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
       }
     },
     "scripts": [
@@ -531,10 +756,10 @@
           "sourceAcquiredAt": null,
           "sourceAcquiredAtKind": "catalogue-only",
           "cataloguePagesFromCache": 0,
-          "catalogueObservedAt": "2026-11-29T22:49:59Z"
+          "catalogueObservedAt": "2026-12-01T07:12:10Z"
         },
         "staged": {
-          "sha256": "sha256:9e504ac06c7401111f3bbb8dbe783a9fb5ad3af5ed78dd2ca98855d95345a4ff",
+          "sha256": "sha256:a87e754e5de98f38145cdb1f07b746e6685ad64acd1b7c94e3e3c972a9c3fedb",
           "size": 4381,
           "validJson": true,
           "evidenceModels": [
@@ -570,8 +795,8 @@
       }
     ],
     "previousSnapshot": null,
-    "identityHash": "sha256:f79b1d6d7dc5252d0cbf3d469227750696d65b94b8ce2a678f663decb168933e"
+    "identityHash": "sha256:e9b8d27dea1c1d92ecefd8787d54fc0ffe7b561e7fd0ae1b0c55cde276a8b891"
   },
-  "generatedAt": "2026-11-29T22:49:59Z",
+  "generatedAt": "2026-12-01T07:12:10Z",
   "source": "run_official_batch.py"
 }

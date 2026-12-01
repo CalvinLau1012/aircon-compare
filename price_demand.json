@@ -548,12 +548,21 @@
         }
       ],
       "brand": "格力",
-      "evidence": [],
+      "evidence": [
+        {
+          "cycleId": "2026-12-01:3/7",
+          "observedAt": "2026-12-01T07:15:51Z",
+          "outcome": "priced",
+          "resultHash": "sha256:2f05944855f36272f5b2b753d06c1a957b71d5791ccb03ec97cf62bb35f1e118",
+          "stage": 3
+        }
+      ],
       "firstSeen": "2026-11-03",
       "firstSeenAt": "2026-11-03T05:45:08Z",
       "key": "GREE|GWA2107BR",
       "model": "GWA2107BR",
-      "status": "pending"
+      "processedAt": "2026-12-01T07:15:51Z",
+      "status": "processed"
     },
     {
       "aliases": [
@@ -563,12 +572,21 @@
         }
       ],
       "brand": "格力",
-      "evidence": [],
+      "evidence": [
+        {
+          "cycleId": "2026-12-01:3/7",
+          "observedAt": "2026-12-01T07:15:54Z",
+          "outcome": "priced",
+          "resultHash": "sha256:db68e76277ecabdb79230192d06e34140071f485e2164200a5110eb702283a93",
+          "stage": 3
+        }
+      ],
       "firstSeen": "2026-11-03",
       "firstSeenAt": "2026-11-03T05:45:08Z",
       "key": "GREE|GWA2109BR",
       "model": "GWA2109BR",
-      "status": "pending"
+      "processedAt": "2026-12-01T07:15:54Z",
+      "status": "processed"
     },
     {
       "aliases": [
@@ -578,12 +596,21 @@
         }
       ],
       "brand": "格力",
-      "evidence": [],
+      "evidence": [
+        {
+          "cycleId": "2026-12-01:3/7",
+          "observedAt": "2026-12-01T07:15:56Z",
+          "outcome": "priced",
+          "resultHash": "sha256:265e11df419b572f8cb15b1fc77e8b1c45c1770a3929d7fc136303f8e0b5c172",
+          "stage": 3
+        }
+      ],
       "firstSeen": "2026-11-03",
       "firstSeenAt": "2026-11-03T05:45:08Z",
       "key": "GREE|GWA2112BR",
       "model": "GWA2112BR",
-      "status": "pending"
+      "processedAt": "2026-12-01T07:15:56Z",
+      "status": "processed"
     },
     {
       "aliases": [
@@ -593,12 +620,21 @@
         }
       ],
       "brand": "格力",
-      "evidence": [],
+      "evidence": [
+        {
+          "cycleId": "2026-12-01:3/7",
+          "observedAt": "2026-12-01T07:15:59Z",
+          "outcome": "priced",
+          "resultHash": "sha256:c898c0f93fbfa6d18f5fa890ed3decc0c0cbb48f1c90de45f000edafb2f1a573",
+          "stage": 3
+        }
+      ],
       "firstSeen": "2026-11-03",
       "firstSeenAt": "2026-11-03T05:45:08Z",
       "key": "GREE|GWA2118BR",
       "model": "GWA2118BR",
-      "status": "pending"
+      "processedAt": "2026-12-01T07:15:59Z",
+      "status": "processed"
     },
     {
       "aliases": [
@@ -764,9 +800,198 @@
       "key": "GREE|GWL63RZ",
       "model": "GWL63RZ",
       "status": "pending"
+    },
+    {
+      "brand": "樂信牌",
+      "evidence": [
+        {
+          "cycleId": "2026-12-01:3/7",
+          "observedAt": "2026-12-01T07:15:02Z",
+          "outcome": "clean_miss",
+          "resultHash": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "stage": 3
+        }
+      ],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "RASONIC|RSBU9DKRUBU9DK",
+      "model": "RS-BU9DK/RU-BU9DK",
+      "processedAt": "2026-12-01T07:15:02Z",
+      "status": "processed"
+    },
+    {
+      "brand": "樂信牌",
+      "evidence": [
+        {
+          "cycleId": "2026-12-01:3/7",
+          "observedAt": "2026-12-01T07:15:04Z",
+          "outcome": "clean_miss",
+          "resultHash": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "stage": 3
+        }
+      ],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "RASONIC|RSBU12DKRUBU12DK",
+      "model": "RS-BU12DK/RU-BU12DK",
+      "processedAt": "2026-12-01T07:15:04Z",
+      "status": "processed"
+    },
+    {
+      "brand": "樂信牌",
+      "evidence": [
+        {
+          "cycleId": "2026-12-01:3/7",
+          "observedAt": "2026-12-01T07:15:07Z",
+          "outcome": "clean_miss",
+          "resultHash": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "stage": 3
+        }
+      ],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "RASONIC|RSBU18DKRUBU18DK",
+      "model": "RS-BU18DK/RU-BU18DK",
+      "processedAt": "2026-12-01T07:15:07Z",
+      "status": "processed"
+    },
+    {
+      "brand": "樂信牌",
+      "evidence": [
+        {
+          "cycleId": "2026-12-01:3/7",
+          "observedAt": "2026-12-01T07:15:09Z",
+          "outcome": "clean_miss",
+          "resultHash": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "stage": 3
+        }
+      ],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "RASONIC|RSLZ9DKRULZ9DK",
+      "model": "RS-LZ9DK/RU-LZ9DK",
+      "processedAt": "2026-12-01T07:15:09Z",
+      "status": "processed"
+    },
+    {
+      "brand": "樂信牌",
+      "evidence": [
+        {
+          "cycleId": "2026-12-01:3/7",
+          "observedAt": "2026-12-01T07:15:12Z",
+          "outcome": "clean_miss",
+          "resultHash": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "stage": 3
+        }
+      ],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "RASONIC|RSLZ12DKRULZ12DK",
+      "model": "RS-LZ12DK/RU-LZ12DK",
+      "processedAt": "2026-12-01T07:15:12Z",
+      "status": "processed"
+    },
+    {
+      "brand": "樂信牌",
+      "evidence": [
+        {
+          "cycleId": "2026-12-01:3/7",
+          "observedAt": "2026-12-01T07:15:14Z",
+          "outcome": "clean_miss",
+          "resultHash": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "stage": 3
+        }
+      ],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "RASONIC|RSLZ18DKRULZ18DK",
+      "model": "RS-LZ18DK/RU-LZ18DK",
+      "processedAt": "2026-12-01T07:15:14Z",
+      "status": "processed"
+    },
+    {
+      "brand": "格力",
+      "evidence": [],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "GREE|GWL20RZ",
+      "model": "GWL20RZ",
+      "status": "pending"
+    },
+    {
+      "brand": "格力",
+      "evidence": [],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "GREE|GWL26RZ",
+      "model": "GWL26RZ",
+      "status": "pending"
+    },
+    {
+      "brand": "格力",
+      "evidence": [],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "GREE|GWL35RZ",
+      "model": "GWL35RZ",
+      "status": "pending"
+    },
+    {
+      "brand": "格力",
+      "evidence": [],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "GREE|GWL53RZ",
+      "model": "GWL53RZ",
+      "status": "pending"
+    },
+    {
+      "brand": "格力",
+      "evidence": [],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "GREE|GWE07RZ",
+      "model": "GWE07RZ",
+      "status": "pending"
+    },
+    {
+      "brand": "格力",
+      "evidence": [],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "GREE|GWE09RZ",
+      "model": "GWE09RZ",
+      "status": "pending"
+    },
+    {
+      "brand": "格力",
+      "evidence": [],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "GREE|GWE12RZ",
+      "model": "GWE12RZ",
+      "status": "pending"
+    },
+    {
+      "brand": "格力",
+      "evidence": [],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "GREE|GWE18RZ",
+      "model": "GWE18RZ",
+      "status": "pending"
+    },
+    {
+      "brand": "格力",
+      "evidence": [],
+      "firstSeen": "2026-12-01",
+      "firstSeenAt": "2026-12-01T07:12:00Z",
+      "key": "GREE|GWE24RZ",
+      "model": "GWE24RZ",
+      "status": "pending"
     }
   ],
   "kind": "aircon-price-demand",
   "schemaVersion": 1,
-  "updatedAt": "2026-11-20T22:47:34Z"
+  "updatedAt": "2026-12-01T07:18:26Z"
 }
