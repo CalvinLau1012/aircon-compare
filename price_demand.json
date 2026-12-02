@@ -910,6 +910,12 @@
       "status": "processed"
     },
     {
+      "aliases": [
+        {
+          "brand": "格力",
+          "model": "GWL20RZ"
+        }
+      ],
       "brand": "格力",
       "evidence": [],
       "firstSeen": "2026-12-01",
@@ -919,6 +925,12 @@
       "status": "pending"
     },
     {
+      "aliases": [
+        {
+          "brand": "格力",
+          "model": "GWL26RZ"
+        }
+      ],
       "brand": "格力",
       "evidence": [],
       "firstSeen": "2026-12-01",
@@ -928,6 +940,12 @@
       "status": "pending"
     },
     {
+      "aliases": [
+        {
+          "brand": "格力",
+          "model": "GWL35RZ"
+        }
+      ],
       "brand": "格力",
       "evidence": [],
       "firstSeen": "2026-12-01",
@@ -937,6 +955,12 @@
       "status": "pending"
     },
     {
+      "aliases": [
+        {
+          "brand": "格力",
+          "model": "GWL53RZ"
+        }
+      ],
       "brand": "格力",
       "evidence": [],
       "firstSeen": "2026-12-01",
@@ -946,6 +970,12 @@
       "status": "pending"
     },
     {
+      "aliases": [
+        {
+          "brand": "格力",
+          "model": "GWE07RZ"
+        }
+      ],
       "brand": "格力",
       "evidence": [],
       "firstSeen": "2026-12-01",
@@ -955,6 +985,12 @@
       "status": "pending"
     },
     {
+      "aliases": [
+        {
+          "brand": "格力",
+          "model": "GWE09RZ"
+        }
+      ],
       "brand": "格力",
       "evidence": [],
       "firstSeen": "2026-12-01",
@@ -964,6 +1000,12 @@
       "status": "pending"
     },
     {
+      "aliases": [
+        {
+          "brand": "格力",
+          "model": "GWE12RZ"
+        }
+      ],
       "brand": "格力",
       "evidence": [],
       "firstSeen": "2026-12-01",
@@ -973,6 +1015,12 @@
       "status": "pending"
     },
     {
+      "aliases": [
+        {
+          "brand": "格力",
+          "model": "GWE18RZ"
+        }
+      ],
       "brand": "格力",
       "evidence": [],
       "firstSeen": "2026-12-01",
@@ -982,6 +1030,12 @@
       "status": "pending"
     },
     {
+      "aliases": [
+        {
+          "brand": "格力",
+          "model": "GWE24RZ"
+        }
+      ],
       "brand": "格力",
       "evidence": [],
       "firstSeen": "2026-12-01",
@@ -993,5 +1047,5 @@
   ],
   "kind": "aircon-price-demand",
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T07:18:26Z"
+  "updatedAt": "2026-12-02T14:03:21Z"
 }

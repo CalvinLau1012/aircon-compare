@@ -133,7 +133,7 @@
     "schemaVersion": 1,
     "kind": "aircon-official-coverage-observation",
     "decision": "queue-kept-pending-coverage",
-    "observedAt": "2026-12-01T07:12:10Z",
+    "observedAt": "2026-12-02T14:03:38Z",
     "observedAtKind": "batch-attempt",
     "stage": 1,
     "targetScoped": true,
@@ -756,10 +756,10 @@
           "sourceAcquiredAt": null,
           "sourceAcquiredAtKind": "catalogue-only",
           "cataloguePagesFromCache": 0,
-          "catalogueObservedAt": "2026-12-01T07:12:10Z"
+          "catalogueObservedAt": "2026-12-02T14:03:38Z"
         },
         "staged": {
-          "sha256": "sha256:a87e754e5de98f38145cdb1f07b746e6685ad64acd1b7c94e3e3c972a9c3fedb",
+          "sha256": "sha256:3265b0a9547aef3dd69a50304989006ba1f6f210b1bf4ec02361fd03a24adc7e",
           "size": 4381,
           "validJson": true,
           "evidenceModels": [
@@ -795,8 +795,8 @@
       }
     ],
     "previousSnapshot": null,
-    "identityHash": "sha256:e9b8d27dea1c1d92ecefd8787d54fc0ffe7b561e7fd0ae1b0c55cde276a8b891"
+    "identityHash": "sha256:6601e38073dc3a222e32c3645edd2c6e29f6b5e35e41fea0a927b1331bb0ca58"
   },
-  "generatedAt": "2026-12-01T07:12:10Z",
+  "generatedAt": "2026-12-02T14:03:38Z",
   "source": "run_official_batch.py"
 }

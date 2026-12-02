@@ -1,5 +1,5 @@
 {
-  "retrievedAt": "2026-12-01T07:12:00Z",
+  "retrievedAt": "2026-12-02T14:03:20Z",
   "sourceUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
   "success": true,
   "pagesExpected": 1,
@@ -24,7 +24,7 @@
       "notModified": false,
       "byteLength": 906193,
       "sha256": "sha256:5c428f0c0122ed82e20190ca4a17c4a638344fcd6e509e3b3429282f6572a309",
-      "fetchedAt": "2026-12-01T07:12:00Z",
+      "fetchedAt": "2026-12-02T14:03:20Z",
       "lastModified": "Tue, 01 Dec 2026 02:22:52 GMT",
       "etag": null,
       "encoding": "utf-8-sig",
@@ -37,15 +37,15 @@
         "catalogApiUrl": "https://data.gov.hk/en-data/api/3/action/package_show?id=hk-emsd-emsd1-meels-listed-models",
         "datasetPageUrl": "https://data.gov.hk/en-data/dataset/hk-emsd-emsd1-meels-listed-models",
         "resolvedCsvUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
-        "resolvedAt": "2026-12-01T07:11:55Z",
+        "resolvedAt": "2026-12-02T14:03:17Z",
         "fallbackReason": null
       }
     },
     "rowCount": 1735,
     "excludedRowCount": 1475,
     "baseline": {
-      "registrationCount": 1728,
-      "withdrawnCount": 8,
+      "registrationCount": 1735,
+      "withdrawnCount": 0,
       "maxWithdrawalFraction": 0.2
     }
   },
@@ -59,9 +59,9 @@
     "catalogApiUrl": "https://data.gov.hk/en-data/api/3/action/package_show?id=hk-emsd-emsd1-meels-listed-models",
     "datasetPageUrl": "https://data.gov.hk/en-data/dataset/hk-emsd-emsd1-meels-listed-models",
     "resolvedCsvUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
-    "resolvedAt": "2026-12-01T07:11:55Z",
-    "catalogFetchedAt": "2026-12-01T07:11:55Z"
+    "resolvedAt": "2026-12-02T14:03:17Z",
+    "catalogFetchedAt": "2026-12-02T14:03:17Z"
   },
   "datasetHash": "sha256:e9656f422b2c545e32aa5146bfb4d883e1dfa49fefb41d12955476be2318a8f4",
-  "rawReceiptHash": "sha256:acb473cf156f9014215658529367dbe1a1ee6923269009f17c7bef2873b947a0"
+  "rawReceiptHash": "sha256:09a4409ad98a918df5c16816f434bd136f89978a8e81a8b45c36b120529c2a11"
 }
