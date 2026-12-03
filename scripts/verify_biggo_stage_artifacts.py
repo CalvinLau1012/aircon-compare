@@ -132,7 +132,7 @@ def run_guard(repo, status_path, expect_clean=False, completed_sync=None):
         return 1
     detail = _summary(status)
     print(f'BigGo guard：diff={changed} status={detail}')
-    if status.get('status') == 'skip-receive-only' and status.get('alert') is False \
+    if status.get('status') in ('skip-receive-only', 'skip-not-active') and status.get('alert') is False \
             and status.get('requests') == {'token': 0, 'search': 0} \
             and _verified_received_files(repo, completed_sync):
         print('✅ Received result: verified receipt and all four current file hashes match')
