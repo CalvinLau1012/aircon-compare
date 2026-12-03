@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """BigGo CI guard／alert（P0）離線回歸。"""
 import json
+import pytest
 import os
 import subprocess
 import sys
@@ -140,10 +141,11 @@ def test_alert_blocked_stale_is_red(tmp_path):
     assert guard.run_alert(path) == 1
 
 
-def test_received_result_requires_exact_four_file_proof(tmp_path, monkeypatch):
+@pytest.mark.parametrize("skip_status", ["skip-receive-only", "skip-not-active"])
+def test_received_result_requires_exact_four_file_proof(tmp_path, monkeypatch, skip_status):
     import hashlib
     monkeypatch.setattr(guard, '_changed_paths', lambda repo: [' M biggo_prices.json'])
-    status = _status(tmp_path, {'status': 'skip-receive-only', 'alert': False,
+    status = _status(tmp_path, {'status': skip_status, 'alert': False,
                               'requests': {'token': 0, 'search': 0}})
     hashes = {}
     for name in guard.PATHS:
