@@ -1043,9 +1043,63 @@
       "key": "GREE|GWE24RZ",
       "model": "GWE24RZ",
       "status": "pending"
+    },
+    {
+      "brand": "開利",
+      "evidence": [],
+      "firstSeen": "2026-12-04",
+      "firstSeenAt": "2026-12-04T23:28:30Z",
+      "key": "CARRIER|42HWSC18VW36HWSC18VC",
+      "model": "42HWSC18VW/36HWSC18VC",
+      "status": "pending"
+    },
+    {
+      "brand": "開利",
+      "evidence": [],
+      "firstSeen": "2026-12-04",
+      "firstSeenAt": "2026-12-04T23:28:30Z",
+      "key": "CARRIER|42HWSQ18VW36HWSQ18VC",
+      "model": "42HWSQ18VW/36HWSQ18VC",
+      "status": "pending"
+    },
+    {
+      "brand": "Panasonic",
+      "evidence": [],
+      "firstSeen": "2026-12-04",
+      "firstSeenAt": "2026-12-04T23:28:30Z",
+      "key": "PANASONIC|CSBU9DKACUBU9DKA",
+      "model": "CS-BU9DKA / CU-BU9DKA",
+      "status": "pending"
+    },
+    {
+      "brand": "Panasonic",
+      "evidence": [],
+      "firstSeen": "2026-12-04",
+      "firstSeenAt": "2026-12-04T23:28:30Z",
+      "key": "PANASONIC|CSBU12DKACUBU12DKA",
+      "model": "CS-BU12DKA / CU-BU12DKA",
+      "status": "pending"
+    },
+    {
+      "brand": "Panasonic",
+      "evidence": [],
+      "firstSeen": "2026-12-04",
+      "firstSeenAt": "2026-12-04T23:28:30Z",
+      "key": "PANASONIC|CSBU18DKACUBU18DKA",
+      "model": "CS-BU18DKA / CU-BU18DKA",
+      "status": "pending"
+    },
+    {
+      "brand": "白朗",
+      "evidence": [],
+      "firstSeen": "2026-12-04",
+      "firstSeenAt": "2026-12-04T23:28:30Z",
+      "key": "白朗|BWC07FV",
+      "model": "BWC07FV",
+      "status": "pending"
     }
   ],
   "kind": "aircon-price-demand",
   "schemaVersion": 1,
-  "updatedAt": "2026-12-02T14:03:21Z"
+  "updatedAt": "2026-12-04T23:28:30Z"
 }

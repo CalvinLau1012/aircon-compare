@@ -47,7 +47,13 @@
     "GWE09RZ",
     "GWE12RZ",
     "GWE18RZ",
-    "GWE24RZ"
+    "GWE24RZ",
+    "42HWSC18VW/36HWSC18VC",
+    "42HWSQ18VW/36HWSQ18VC",
+    "CS-BU9DKA / CU-BU9DKA",
+    "CS-BU12DKA / CU-BU12DKA",
+    "CS-BU18DKA / CU-BU18DKA",
+    "BWC07FV"
   ],
   "missingCanonicalModels": [
     "WRK07MIZH1",
@@ -87,9 +93,21 @@
     "GWE09RZ",
     "GWE12RZ",
     "GWE18RZ",
-    "GWE24RZ"
+    "GWE24RZ",
+    "42HWSC18VW36HWSC18VC",
+    "42HWSQ18VW36HWSQ18VC",
+    "CSBU9DKACUBU9DKA",
+    "CSBU12DKACUBU12DKA",
+    "CSBU18DKACUBU18DKA",
+    "BWC07FV"
   ],
   "coveragePendingReasons": {
+    "42HWSC18VW/36HWSC18VC": "source-route-not-configured",
+    "42HWSQ18VW/36HWSQ18VC": "source-route-not-configured",
+    "BWC07FV": "source-route-not-configured",
+    "CS-BU12DKA / CU-BU12DKA": "source-route-not-configured",
+    "CS-BU18DKA / CU-BU18DKA": "source-route-not-configured",
+    "CS-BU9DKA / CU-BU9DKA": "source-route-not-configured",
     "CWV-24CRFN9-AD5": "target-not-in-configured-comfee-list",
     "GEH63ZE/GEH63ZC": "stage-source-did-not-cover-target",
     "GWA2107BR": "source-route-not-configured",
@@ -133,7 +151,7 @@
     "schemaVersion": 1,
     "kind": "aircon-official-coverage-observation",
     "decision": "queue-kept-pending-coverage",
-    "observedAt": "2026-12-03T22:41:12Z",
+    "observedAt": "2026-12-04T23:28:40Z",
     "observedAtKind": "batch-attempt",
     "stage": 1,
     "targetScoped": true,
@@ -184,7 +202,13 @@
         "GWE09RZ",
         "GWE12RZ",
         "GWE18RZ",
-        "GWE24RZ"
+        "GWE24RZ",
+        "42HWSC18VW/36HWSC18VC",
+        "42HWSQ18VW/36HWSQ18VC",
+        "CS-BU9DKA / CU-BU9DKA",
+        "CS-BU12DKA / CU-BU12DKA",
+        "CS-BU18DKA / CU-BU18DKA",
+        "BWC07FV"
       ],
       "canonicalModels": [
         "WRK07MIZH1",
@@ -231,9 +255,15 @@
         "GWE09RZ",
         "GWE12RZ",
         "GWE18RZ",
-        "GWE24RZ"
+        "GWE24RZ",
+        "42HWSC18VW36HWSC18VC",
+        "42HWSQ18VW36HWSQ18VC",
+        "CSBU9DKACUBU9DKA",
+        "CSBU12DKACUBU12DKA",
+        "CSBU18DKACUBU18DKA",
+        "BWC07FV"
       ],
-      "hash": "sha256:fef51a8e862c0dc3eef448da70eb101e9f3a2f6284621b12eeb241c8f95ac6e1",
+      "hash": "sha256:ec944cf4f611ef725859ae1d262a6816a0887339dc3149ec2f80d67627d66d30",
       "missingModels": [
         "WRK07MIZH1",
         "WRK09MIZH1",
@@ -272,7 +302,13 @@
         "GWE09RZ",
         "GWE12RZ",
         "GWE18RZ",
-        "GWE24RZ"
+        "GWE24RZ",
+        "42HWSC18VW/36HWSC18VC",
+        "42HWSQ18VW/36HWSQ18VC",
+        "CS-BU9DKA / CU-BU9DKA",
+        "CS-BU12DKA / CU-BU12DKA",
+        "CS-BU18DKA / CU-BU18DKA",
+        "BWC07FV"
       ],
       "missingCanonicalModels": [
         "WRK07MIZH1",
@@ -312,10 +348,22 @@
         "GWE09RZ",
         "GWE12RZ",
         "GWE18RZ",
-        "GWE24RZ"
+        "GWE24RZ",
+        "42HWSC18VW36HWSC18VC",
+        "42HWSQ18VW36HWSQ18VC",
+        "CSBU9DKACUBU9DKA",
+        "CSBU12DKACUBU12DKA",
+        "CSBU18DKACUBU18DKA",
+        "BWC07FV"
       ],
       "scriptCoveragePending": [],
       "reasons": {
+        "42HWSC18VW/36HWSC18VC": "source-route-not-configured",
+        "42HWSQ18VW/36HWSQ18VC": "source-route-not-configured",
+        "BWC07FV": "source-route-not-configured",
+        "CS-BU12DKA / CU-BU12DKA": "source-route-not-configured",
+        "CS-BU18DKA / CU-BU18DKA": "source-route-not-configured",
+        "CS-BU9DKA / CU-BU9DKA": "source-route-not-configured",
         "CWV-24CRFN9-AD5": "target-not-in-configured-comfee-list",
         "GEH63ZE/GEH63ZC": "stage-source-did-not-cover-target",
         "GWA2107BR": "source-route-not-configured",
@@ -358,7 +406,7 @@
     },
     "emsd": {
       "input": "emsd_空調能源標籤.csv",
-      "snapshotHash": "sha256:e9656f422b2c545e32aa5146bfb4d883e1dfa49fefb41d12955476be2318a8f4"
+      "snapshotHash": "sha256:b566f1085e8ecbd1b1895e4d765ba19e1141a29badd4384fbfd8a26ff00d325e"
     },
     "routes": {
       "WRK07MIZH1": {
@@ -675,6 +723,48 @@
         "source": null,
         "reason": "source-route-not-configured",
         "supported": false
+      },
+      "42HWSC18VW/36HWSC18VC": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "42HWSQ18VW/36HWSQ18VC": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "CS-BU9DKA / CU-BU9DKA": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "CS-BU12DKA / CU-BU12DKA": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "CS-BU18DKA / CU-BU18DKA": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "BWC07FV": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
       }
     },
     "scripts": [
@@ -756,10 +846,10 @@
           "sourceAcquiredAt": null,
           "sourceAcquiredAtKind": "catalogue-only",
           "cataloguePagesFromCache": 0,
-          "catalogueObservedAt": "2026-12-03T22:41:12Z"
+          "catalogueObservedAt": "2026-12-04T23:28:40Z"
         },
         "staged": {
-          "sha256": "sha256:75317615c30c93caf7ab4bd7f8bf43811472d3f467d781c0f20e083bf1768b11",
+          "sha256": "sha256:08119428f0fb38261ee8cce60699a8718a720c6f734697f8990e5ae91bb39612",
           "size": 4381,
           "validJson": true,
           "evidenceModels": [
@@ -795,8 +885,8 @@
       }
     ],
     "previousSnapshot": null,
-    "identityHash": "sha256:448e096d9b0141cc84b2f7109872d072ebaee8ca8bd0399c0fedaa64c52d6195"
+    "identityHash": "sha256:a4eb1c0ddd1167a73882f46afeea7e64ccaf3eda30592893e838a59ff7d5353f"
   },
-  "generatedAt": "2026-12-03T22:41:12Z",
+  "generatedAt": "2026-12-04T23:28:40Z",
   "source": "run_official_batch.py"
 }
