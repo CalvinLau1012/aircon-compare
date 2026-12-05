@@ -1,5 +1,5 @@
 {
-  "retrievedAt": "2026-12-04T23:28:30Z",
+  "retrievedAt": "2026-12-05T22:48:03Z",
   "sourceUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
   "success": true,
   "pagesExpected": 1,
@@ -24,7 +24,7 @@
       "notModified": false,
       "byteLength": 908014,
       "sha256": "sha256:ac6283c85dd23943d70eccaf353239e18dacbd451818ce0e4725273f0544ecb2",
-      "fetchedAt": "2026-12-04T23:28:30Z",
+      "fetchedAt": "2026-12-05T22:48:03Z",
       "lastModified": "Fri, 04 Dec 2026 01:52:48 GMT",
       "etag": null,
       "encoding": "utf-8-sig",
@@ -37,15 +37,15 @@
         "catalogApiUrl": "https://data.gov.hk/en-data/api/3/action/package_show?id=hk-emsd-emsd1-meels-listed-models",
         "datasetPageUrl": "https://data.gov.hk/en-data/dataset/hk-emsd-emsd1-meels-listed-models",
         "resolvedCsvUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
-        "resolvedAt": "2026-12-04T23:28:27Z",
+        "resolvedAt": "2026-12-05T22:48:02Z",
         "fallbackReason": null
       }
     },
     "rowCount": 1738,
     "excludedRowCount": 1478,
     "baseline": {
-      "registrationCount": 1735,
-      "withdrawnCount": 3,
+      "registrationCount": 1738,
+      "withdrawnCount": 0,
       "maxWithdrawalFraction": 0.2
     }
   },
@@ -59,9 +59,9 @@
     "catalogApiUrl": "https://data.gov.hk/en-data/api/3/action/package_show?id=hk-emsd-emsd1-meels-listed-models",
     "datasetPageUrl": "https://data.gov.hk/en-data/dataset/hk-emsd-emsd1-meels-listed-models",
     "resolvedCsvUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
-    "resolvedAt": "2026-12-04T23:28:27Z",
-    "catalogFetchedAt": "2026-12-04T23:28:27Z"
+    "resolvedAt": "2026-12-05T22:48:02Z",
+    "catalogFetchedAt": "2026-12-05T22:48:02Z"
   },
   "datasetHash": "sha256:b566f1085e8ecbd1b1895e4d765ba19e1141a29badd4384fbfd8a26ff00d325e",
-  "rawReceiptHash": "sha256:5e43500d51d5a26fd16f00cb0051c33da9b88d455db1fbe1701756c9dacb508a"
+  "rawReceiptHash": "sha256:2731ce24268e9d0f1993c0bbf49c098452c2a6ad316e6b6e4f529669e4da65ef"
 }
