@@ -40,6 +40,7 @@ def test_public_provider_dispatch_is_metered_and_rechecks_private_priority(tmp_p
             assert hostname == 'private.fixture'
 
         def request(self, method, route, body, headers):
+            assert headers['User-Agent'].startswith('Aircon-Price-Accounting/')
             response_status = []
             response = application(
                 {'REQUEST_METHOD': method, 'PATH_INFO': route,

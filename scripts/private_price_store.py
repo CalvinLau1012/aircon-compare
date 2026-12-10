@@ -261,7 +261,8 @@ def request_private(path, payload):
         raise ValueError('invalid private endpoint')
     with closing(http.client.HTTPSConnection(endpoint.hostname, endpoint.port, timeout=12)) as conn:
         conn.request('POST', endpoint.path.rstrip('/') + path, json.dumps(payload),
-                     {'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json'})
+                     {'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json',
+                      'User-Agent': 'Aircon-Price-Accounting/1.0 (+https://github.com/CalvinLau1012/aircon-compare)'})
         response = conn.getresponse()
         if response.status in (409, 502, 503, 504):
             raise PrivateServiceUnavailable(f'private endpoint returned HTTP {response.status}')
