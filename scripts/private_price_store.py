@@ -84,6 +84,14 @@ def reserve_usage(db, batch, requested, allowance, *, window_id, owner):
         return 'running'
 
 
+def migration_hold(db):
+    import json
+    from price_cycle import cycle_month
+
+    row = db.execute('SELECT body FROM objects WHERE path=?', (MIGRATION_PATH,)).fetchone()
+    return bool(row and cycle_month() < json.loads(row[0])['firstMonth'])
+
+
 def public_route(db, now=None):
     """Prefer a current private cycle and enforce the archived month's boundary."""
     import json
@@ -182,8 +190,11 @@ def charge_attempt(db, owner, kind, attempt, window, allowance, *, batch=None):
         raise ValueError('invalid accounting policy')
     with db:
         db.execute('BEGIN IMMEDIATE')
-        if owner == 'public' and public_route(db) != 'direct':
-            raise ValueError('public provider phase not eligible')
+        if owner == 'public':
+            if public_route(db) != 'direct':
+                raise ValueError('public provider phase not eligible')
+        elif migration_hold(db):
+            raise ValueError('migration month is archived')
         if allowance is not None and charged_total(db, window) >= allowance:
             raise ValueError('allocation exhausted')
         db.execute('INSERT INTO attempts(owner, kind, attempt, window_id, batch) VALUES (?, ?, ?, ?, ?)',
