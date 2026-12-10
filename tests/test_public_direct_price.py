@@ -69,6 +69,8 @@ def test_public_provider_dispatch_is_metered_and_rechecks_private_priority(tmp_p
         if request.full_url == fetch_biggo.AUTH_URL:
             return BytesIO(b'{"access_token":"fixture-token"}')
         assert request.get_header('Authorization') == 'Bearer fixture-token'
+        if len(outbound) == 2:
+            return BytesIO(b'{"products":[{"price":3000}]}')
         raise urllib.error.HTTPError(request.full_url, 429, 'limited', {'Retry-After': '60'}, None)
 
     monkeypatch.setattr(fetch_biggo.urllib.request, 'urlopen', provider)
@@ -77,14 +79,18 @@ def test_public_provider_dispatch_is_metered_and_rechecks_private_priority(tmp_p
     assert outbound == []
 
     clock[0] = month
-    assert fetch_biggo._api_search('GWA2107BR', max_attempts=1, use_cooldown=False,
-                                  use_pace=False, sleep_on_error=False) == (None, False)
-    assert outbound == [fetch_biggo.AUTH_URL, fetch_biggo.API_URL.format(q='GWA2107BR')]
+    def search():
+        return fetch_biggo._api_search('GWA2107BR', max_attempts=1, use_cooldown=False,
+                                      use_pace=False, sleep_on_error=False)
+
+    assert search() == ({'products': [{'price': 3000}]}, True)
+    assert search() == (None, False)
+    assert outbound == [fetch_biggo.AUTH_URL, *[fetch_biggo.API_URL.format(q='GWA2107BR')] * 2]
     from private_price_store import request_private
-    assert request_private('/batch-status', dict(batch='123:1', token=1, search=1,
+    assert request_private('/batch-status', dict(batch='123:1', token=1, search=2,
                                                  status='limited')) == {'status': 'recorded'}
     with closing(sqlite3.connect(path)) as db, db:
-        assert db.execute("SELECT kind FROM attempts ORDER BY rowid").fetchall() == [('token',), ('search',)]
+        assert db.execute("SELECT kind FROM attempts ORDER BY rowid").fetchall() == [('token',), ('search',), ('search',)]
         assert db.execute('SELECT status FROM batch_reports').fetchone() == ('limited',)
         assert db.execute('SELECT COUNT(*) FROM objects').fetchone() == (1,)
         digest = 'sha256:' + 'a' * 64
@@ -96,7 +102,6 @@ def test_public_provider_dispatch_is_metered_and_rechecks_private_priority(tmp_p
         }
         assert not price_cycle.validate_anchor(anchor)
         db.execute('INSERT INTO objects VALUES (?, ?, 1)', (price_cycle.ANCHOR_PATH, json.dumps(anchor)))
-    with pytest.raises(fetch_biggo.BigGoAbortedError):
-        fetch_biggo._api_search('GWA2107BR', max_attempts=1, use_cooldown=False,
-                              use_pace=False, sleep_on_error=False)
-    assert len(outbound) == 2
+    assert search() == (None, False)
+    assert fetch_biggo.LAST_SEARCH_REASON == 'aborted'
+    assert len(outbound) == 3
