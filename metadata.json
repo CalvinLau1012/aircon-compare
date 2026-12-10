@@ -1,16 +1,16 @@
 {
   "schemaVersion": "1.0.0",
   "version": "1.2.9",
-  "build": "B20261210.260.1",
-  "commit": "bc9e4e6d0e1c612e60e26f1de80449bd9d079886",
-  "deployTime": "2026-12-10T06:25:12Z",
-  "workflowRunId": "48486658194",
+  "build": "B20261210.265.1",
+  "commit": "fa3c859b15e5430335b9368686f487cd59de7b9c",
+  "deployTime": "2026-12-10T16:21:58Z",
+  "workflowRunId": "48590978588",
   "deploymentType": "release",
-  "datasetDate": "2026-12-10",
+  "datasetDate": "2026-12-11",
   "datasetDateBasis": "retrieval-date-fallback",
-  "datasetRetrievedAt": "2026-12-10T06:24:46Z",
+  "datasetRetrievedAt": "2026-12-10T16:21:29Z",
   "datasetSourceUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
-  "datasetSnapshotId": "emsd-2026-12-10-a26ff00d325e",
+  "datasetSnapshotId": "emsd-2026-12-11-a26ff00d325e",
   "datasetHash": "sha256:b566f1085e8ecbd1b1895e4d765ba19e1141a29badd4384fbfd8a26ff00d325e",
   "recordCount": 1677,
   "rawRecordCount": 1738,
@@ -21,42 +21,42 @@
       "lastAcquiredAt": "2026-12-03T16:34:24Z",
       "lastAppliedAt": "2026-12-03T22:41:07Z",
       "lastAppliedDate": "2026-12-03",
-      "lastAttemptAt": "2026-12-10T06:25:10Z",
-      "safeReason": "applied",
+      "lastAttemptAt": "2026-12-10T16:21:55Z",
+      "safeReason": "completed-sync-invalid",
       "snapshotHash": "sha256:5b3900d0090ddc2da92df59c740e0bb286660dde1703899a4658391bd1fb2e39",
       "snapshotId": "biggo-2026-12-01:7/7-stage7-391bd1fb2e39",
-      "status": "ok"
+      "status": "degraded"
     },
     "emsd": {
-      "lastAcquiredAt": "2026-12-10T06:24:46Z",
+      "lastAcquiredAt": "2026-12-10T16:21:29Z",
       "lastAppliedAt": null,
       "lastAppliedDate": null,
-      "lastAttemptAt": "2026-12-10T06:24:46Z",
+      "lastAttemptAt": "2026-12-10T16:21:29Z",
       "safeReason": "acquired",
       "snapshotHash": "sha256:b566f1085e8ecbd1b1895e4d765ba19e1141a29badd4384fbfd8a26ff00d325e",
-      "snapshotId": "emsd-2026-12-10-a26ff00d325e",
+      "snapshotId": "emsd-2026-12-11-a26ff00d325e",
       "status": "ok"
     },
-    "generatedAt": "2026-12-10T06:25:11Z",
+    "generatedAt": "2026-12-10T16:21:57Z",
     "official": {
       "lastAcquiredAt": null,
       "lastAppliedAt": null,
       "lastAppliedDate": null,
-      "lastAttemptAt": "2026-12-10T06:24:56Z",
+      "lastAttemptAt": "2026-12-10T16:21:38Z",
       "safeReason": "coverage-pending",
       "snapshotHash": null,
       "snapshotId": null,
       "status": "pending"
     },
     "publish": {
-      "build": "B20261210.260.1",
-      "commit": "bc9e4e6d0e1c612e60e26f1de80449bd9d079886",
+      "build": "B20261210.265.1",
+      "commit": "fa3c859b15e5430335b9368686f487cd59de7b9c",
       "deployedAt": null,
       "deploymentReceipt": null,
-      "packagedAt": "2026-12-10T06:25:12Z",
+      "packagedAt": "2026-12-10T16:21:58Z",
       "releasePayloadHash": null
     },
     "schemaVersion": 1
   },
-  "releasePayloadHash": "sha256:795ac0fbd1c8dcefaecd5739256c5b9c664865cfc830ed75d9729a352f8e5f39"
+  "releasePayloadHash": "sha256:88276f00b4cec794ebaed13198aff147b0ff4400919654fcc1136a0bb3193415"
 }

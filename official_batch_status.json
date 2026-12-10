@@ -18,11 +18,6 @@
     "GWT07ES",
     "GWT09ES",
     "GWT12ES",
-    "GWA2107BR",
-    "GWA2109BR",
-    "GWA2112BR",
-    "GWA2118BR",
-    "GWA2124BR",
     "HW-07TR",
     "HW-09TR",
     "HW-12TR",
@@ -64,11 +59,6 @@
     "GWT07ES",
     "GWT09ES",
     "GWT12ES",
-    "GWA2107BR",
-    "GWA2109BR",
-    "GWA2112BR",
-    "GWA2118BR",
-    "GWA2124BR",
     "HW07TR",
     "HW09TR",
     "HW12TR",
@@ -110,11 +100,6 @@
     "CS-BU9DKA / CU-BU9DKA": "source-route-not-configured",
     "CWV-24CRFN9-AD5": "target-not-in-configured-comfee-list",
     "GEH63ZE/GEH63ZC": "stage-source-did-not-cover-target",
-    "GWA2107BR": "source-route-not-configured",
-    "GWA2109BR": "source-route-not-configured",
-    "GWA2112BR": "source-route-not-configured",
-    "GWA2118BR": "source-route-not-configured",
-    "GWA2124BR": "source-route-not-configured",
     "GWE07RZ": "source-route-not-configured",
     "GWE09RZ": "source-route-not-configured",
     "GWE12RZ": "source-route-not-configured",
@@ -151,7 +136,7 @@
     "schemaVersion": 1,
     "kind": "aircon-official-coverage-observation",
     "decision": "queue-kept-pending-coverage",
-    "observedAt": "2026-12-10T06:24:56Z",
+    "observedAt": "2026-12-10T16:21:38Z",
     "observedAtKind": "batch-attempt",
     "stage": 1,
     "targetScoped": true,
@@ -273,11 +258,6 @@
         "GWT07ES",
         "GWT09ES",
         "GWT12ES",
-        "GWA2107BR",
-        "GWA2109BR",
-        "GWA2112BR",
-        "GWA2118BR",
-        "GWA2124BR",
         "HW-07TR",
         "HW-09TR",
         "HW-12TR",
@@ -319,11 +299,6 @@
         "GWT07ES",
         "GWT09ES",
         "GWT12ES",
-        "GWA2107BR",
-        "GWA2109BR",
-        "GWA2112BR",
-        "GWA2118BR",
-        "GWA2124BR",
         "HW07TR",
         "HW09TR",
         "HW12TR",
@@ -366,11 +341,6 @@
         "CS-BU9DKA / CU-BU9DKA": "source-route-not-configured",
         "CWV-24CRFN9-AD5": "target-not-in-configured-comfee-list",
         "GEH63ZE/GEH63ZC": "stage-source-did-not-cover-target",
-        "GWA2107BR": "source-route-not-configured",
-        "GWA2109BR": "source-route-not-configured",
-        "GWA2112BR": "source-route-not-configured",
-        "GWA2118BR": "source-route-not-configured",
-        "GWA2124BR": "source-route-not-configured",
         "GWE07RZ": "source-route-not-configured",
         "GWE09RZ": "source-route-not-configured",
         "GWE12RZ": "source-route-not-configured",
@@ -515,39 +485,39 @@
         "supported": true
       },
       "GWA2107BR": {
-        "brand": null,
-        "stage": null,
-        "source": null,
-        "reason": "source-route-not-configured",
-        "supported": false
+        "brand": "GREE",
+        "stage": 1,
+        "source": "fetch_gilman.py",
+        "reason": null,
+        "supported": true
       },
       "GWA2109BR": {
-        "brand": null,
-        "stage": null,
-        "source": null,
-        "reason": "source-route-not-configured",
-        "supported": false
+        "brand": "GREE",
+        "stage": 1,
+        "source": "fetch_gilman.py",
+        "reason": null,
+        "supported": true
       },
       "GWA2112BR": {
-        "brand": null,
-        "stage": null,
-        "source": null,
-        "reason": "source-route-not-configured",
-        "supported": false
+        "brand": "GREE",
+        "stage": 1,
+        "source": "fetch_gilman.py",
+        "reason": null,
+        "supported": true
       },
       "GWA2118BR": {
-        "brand": null,
-        "stage": null,
-        "source": null,
-        "reason": "source-route-not-configured",
-        "supported": false
+        "brand": "GREE",
+        "stage": 1,
+        "source": "fetch_gilman.py",
+        "reason": null,
+        "supported": true
       },
       "GWA2124BR": {
-        "brand": null,
-        "stage": null,
-        "source": null,
-        "reason": "source-route-not-configured",
-        "supported": false
+        "brand": "GREE",
+        "stage": 1,
+        "source": "fetch_gilman.py",
+        "reason": null,
+        "supported": true
       },
       "HW-07TR": {
         "brand": null,
@@ -825,14 +795,26 @@
         "marker": {
           "schemaVersion": 1,
           "script": "fetch_gilman.py",
-          "attempted": 0,
-          "succeeded": 0,
+          "attempted": 5,
+          "succeeded": 5,
           "failed": 0,
           "skipped": 0,
-          "succeededModels": [],
+          "succeededModels": [
+            "GWA2107BR",
+            "GWA2109BR",
+            "GWA2112BR",
+            "GWA2118BR",
+            "GWA2124BR"
+          ],
           "failedModels": [],
           "alreadyVerified": [],
-          "covers": [],
+          "covers": [
+            "GWA2107BR",
+            "GWA2109BR",
+            "GWA2112BR",
+            "GWA2118BR",
+            "GWA2124BR"
+          ],
           "failureReasons": {},
           "catalogPages": 9,
           "cataloguePagesAttempted": 9,
@@ -843,17 +825,22 @@
             "MITSUBISHIHEAVY": 2
           },
           "targetsFound": [],
-          "sourceAcquiredAt": null,
-          "sourceAcquiredAtKind": "catalogue-only",
+          "sourceAcquiredAt": "2026-12-10T16:21:52Z",
+          "sourceAcquiredAtKind": "verified-official-fetch",
           "cataloguePagesFromCache": 0,
-          "catalogueObservedAt": "2026-12-10T06:24:56Z"
+          "catalogueObservedAt": "2026-12-10T16:21:38Z"
         },
         "staged": {
-          "sha256": "sha256:130027bd7a05aa26ea539faa147d49b69c15fbf47c85caa2411f2ddc4ef8a9dc",
-          "size": 4381,
+          "sha256": "sha256:96cc328cb0c536f34dbba454a009dcee1db09fa4f0865208297dda3f923057a5",
+          "size": 8158,
           "validJson": true,
           "evidenceModels": [
-            "CATALOG"
+            "CATALOG",
+            "GWA2107BR",
+            "GWA2109BR",
+            "GWA2112BR",
+            "GWA2118BR",
+            "GWA2124BR"
           ]
         }
       }
@@ -885,8 +872,8 @@
       }
     ],
     "previousSnapshot": null,
-    "identityHash": "sha256:14474118f09390da6f50508052b72df9ad02a020d8f3bdf4b72358a2b7c443fa"
+    "identityHash": "sha256:92a957671c97cb273f23ee710dc41296d143887c4580e71561614b6639e62edd"
   },
-  "generatedAt": "2026-12-10T06:24:56Z",
+  "generatedAt": "2026-12-10T16:21:38Z",
   "source": "run_official_batch.py"
 }
