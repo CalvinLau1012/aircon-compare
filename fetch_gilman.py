@@ -9,6 +9,7 @@ A catalogue page is evidence only; it never completes a model without a
 separately verified product-detail/specification page.
 """
 import argparse
+import csv
 import datetime as _dt
 import hashlib
 import json
@@ -18,9 +19,11 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import http.client
+from contextlib import closing
 from collections import Counter
 
-from crawl_utils import emit_fetch_receipt, norm_model, save_json
+from crawl_utils import emit_fetch_receipt, norm_model, save_json, reviewed_gree_specs
 import official_http
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -275,7 +278,39 @@ def main(argv=None):
         'status': 'coverage-pending' if targets else 'no-exact-target-found',
         'reason': 'targets require a separately verified product detail page',
     }}
+    reviewed = {}
+    csv_path = os.path.join(BASE, 'emsd_空調能源標籤.csv')
+    queue_path = os.path.join(BASE, 'update_queue.json')
+    if not failures and os.path.isfile(csv_path) and os.path.isfile(queue_path):
+        with open(queue_path, encoding='utf-8') as stream:
+            queued = set(json.load(stream).get('models', []))
+        with open(csv_path, encoding='utf-8-sig', newline='') as stream:
+            for row in csv.DictReader(stream):
+                model = row['型號']
+                if model in queued:
+                    spec = reviewed_gree_specs(row['品牌'], model, row['參考編號'])
+                    if spec:
+                        reviewed[model] = spec
+    acquired = None
+    if reviewed:
+        evidence = next(iter(reviewed.values()))['sourceEvidence']
+        digest = hashlib.sha256()
+        target = urllib.parse.urlsplit(evidence['url'])
+        with closing(http.client.HTTPSConnection(target.hostname, timeout=30)) as connection:
+            connection.request('GET', target.path)
+            response = connection.getresponse()
+            if response.status != 200:
+                raise ValueError('Gilman catalogue unavailable')
+            while block := response.read(65536):
+                digest.update(block)
+        if digest.hexdigest() != evidence['rawSha256']:
+            raise ValueError('Gilman catalogue changed; review specifications before reuse')
+        acquired = _now()
+        for spec in reviewed.values():
+            spec['sourceEvidence']['fetchedAt'] = acquired
     if not failures:
+        out.update(reviewed)
+        out['_catalog']['reviewedCatalogueModels'] = sorted(reviewed)
         save_json(args.out, out, indent=1)
     failure_counts = Counter(reasons.values())
     stamps = [row.get('fetchedAt') for brand in catalog.values()
@@ -320,9 +355,11 @@ def main(argv=None):
               f'({", ".join(sorted(failure_counts))}); existing output retained',
               file=sys.stderr)
         return 1
-    emit_fetch_receipt('fetch_gilman.py', 0, 0, 0,
-                       succeeded_models=[], already_verified=[], failed_models=[],
-                       covers=[], skipped=0, failure_reasons={}, extra=extra)
+    if acquired:
+        extra.update(sourceAcquiredAt=acquired, sourceAcquiredAtKind='verified-official-fetch')
+    emit_fetch_receipt('fetch_gilman.py', len(reviewed), len(reviewed), 0,
+                       succeeded_models=sorted(reviewed), already_verified=[], failed_models=[],
+                       covers=sorted(reviewed), skipped=0, failure_reasons={}, extra=extra)
     print(f'Gilman catalogue scanned: pages={attempted} exact_targets={sorted(targets)}')
     return 0
 

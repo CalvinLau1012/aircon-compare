@@ -1,0 +1,310 @@
+"""Offline preparation of private coordinator storage and isolated public usage records."""
+import hashlib
+import os
+import sqlite3
+import tempfile
+from contextlib import closing
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE attempts(owner TEXT NOT NULL, kind TEXT NOT NULL, attempt TEXT PRIMARY KEY,
+                      window_id TEXT NOT NULL, recorded_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE objects(path TEXT PRIMARY KEY, body BLOB NOT NULL, revision INTEGER NOT NULL);
+CREATE TABLE history(path TEXT, revision INTEGER, message TEXT, digest TEXT,
+                     PRIMARY KEY(path, revision));
+CREATE TABLE usage_batches(owner TEXT NOT NULL, batch TEXT NOT NULL, window_id TEXT NOT NULL, reserved INTEGER NOT NULL,
+                            used INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, PRIMARY KEY(owner, batch));
+"""
+
+
+def prepare(destination, objects):
+    """Install an already verified private export without replacing an existing store."""
+    destination = Path(destination)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as directory:
+        path = Path(directory) / 'store'
+        path.touch(mode=0o600)
+        with closing(sqlite3.connect(path)) as db, db:
+            db.executescript(SCHEMA)
+            for key, body in objects.items():
+                db.execute('INSERT INTO objects VALUES (?, ?, 1)', (key, body))
+                db.execute('INSERT INTO history VALUES (?, 1, ?, ?)',
+                           (key, 'private export', hashlib.sha256(body).hexdigest()))
+        os.link(path, destination)
+
+
+def report_usage(db, batch, used, status, *, owner):
+    """Accept cumulative counts for an existing reservation. Retries are idempotent."""
+    if owner not in ('private', 'public'):
+        raise ValueError('invalid owner')
+    if type(used) is not int or used < 0 or status not in ('running', 'completed', 'failed', 'limited'):
+        raise ValueError('invalid usage report')
+    with db:
+        result = db.execute(
+            """UPDATE usage_batches SET used=?, status=?
+               WHERE owner=? AND batch=? AND used<=? AND reserved>=?
+               AND (status='running' OR (status=? AND used=?))""",
+            (used, status, owner, batch, used, used, status, used))
+        if result.rowcount != 1:
+            raise ValueError('unknown batch, inconsistent count or closed reservation')
+
+
+def reserve_usage(db, batch, requested, allowance, *, window_id, owner):
+    """Reserve against the shared allocation for one accounting window.
+
+    The caller supplies the trusted window and allocation locally. Unsettled
+    reservations count in full, including after a lost response or process exit.
+    """
+    if owner not in ('private', 'public'):
+        raise ValueError('invalid owner')
+    if not isinstance(window_id, str) or not window_id:
+        raise ValueError('missing window')
+    if not isinstance(batch, str) or not batch or len(batch) > 128:
+        raise ValueError('invalid batch')
+    if type(requested) is not int or requested < 1 or type(allowance) is not int or allowance < 0:
+        raise ValueError('invalid allocation')
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        previous = db.execute('SELECT reserved, status, window_id FROM usage_batches WHERE owner=? AND batch=?',
+                              (owner, batch)).fetchone()
+        if previous:
+            if previous[0] != requested or previous[2] != window_id:
+                raise ValueError('reservation mismatch')
+            return previous[1]
+        charged = charged_total(db, window_id)
+        if charged + requested > allowance:
+            raise ValueError('shared allocation exhausted')
+        db.execute("INSERT INTO usage_batches VALUES (?, ?, ?, ?, 0, 'running')", (owner, batch, window_id, requested))
+        return 'running'
+
+
+def usage_app(database, secret, allocation, *, export_config=None):
+    """WSGI endpoint behind TLS. Only local policy supplies the window and allowance."""
+    import hmac
+    import json
+
+    if not secret or len(secret) < 32:
+        raise ValueError('missing or short usage credential')
+    uri = Path(database).as_uri() + '?mode=rw'
+
+    def handle(env, respond):
+        def reply(status, value):
+            respond(status, [('Content-Type', 'application/json'), ('Cache-Control', 'no-store')])
+            return [json.dumps(value).encode()]
+
+        supplied = env.get('HTTP_AUTHORIZATION', '').encode()
+        if not hmac.compare_digest(supplied, ('Bearer ' + secret).encode()):
+            return reply('401 Unauthorized', {})
+        if env.get('REQUEST_METHOD') != 'POST':
+            return reply('405 Method Not Allowed', {})
+        try:
+            length = int(env.get('CONTENT_LENGTH') or 0)
+            if not 0 < length <= 1024:
+                raise ValueError('invalid length')
+            data = json.loads(env['wsgi.input'].read(length))
+            if not isinstance(data, dict):
+                raise ValueError('invalid request')
+            path = env.get('PATH_INFO')
+            if path in ('/completed', '/chain') and not data and export_config is not None:
+                if Path(export_config.local_db) != Path(database):
+                    raise ValueError('export database mismatch')
+                export = chain_export if path == '/chain' else completed_export
+                return reply('200 OK', export(export_config))
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                if path == '/attempt' and set(data) == {'kind', 'attempt'}:
+                    charge_attempt(db, 'public', data['kind'], data['attempt'], *allocation())
+                    return reply('200 OK', {'status': 'charged', 'attempt': data['attempt']})
+                if path == '/reserve' and set(data) == {'batch', 'requested'}:
+                    window, allowance = allocation()
+                    status = reserve_usage(db, **data, window_id=window, allowance=allowance, owner='public')
+                elif path == '/report' and set(data) == {'batch', 'used', 'status'}:
+                    report_usage(db, **data, owner='public')
+                    status = data['status']
+                else:
+                    return reply('400 Bad Request', {})
+        except (ValueError, TypeError, sqlite3.ProgrammingError):
+            return reply('409 Conflict', {})
+        except sqlite3.Error:
+            return reply('503 Service Unavailable', {})
+        return reply('200 OK', {'status': status})
+
+    return handle
+
+
+def charge_attempt(db, owner, kind, attempt, window, allowance):
+    """Charge before dispatch. A lost acknowledgement cannot permit a second call."""
+    import uuid
+
+    if owner not in ('private', 'public') or kind not in ('token', 'search'):
+        raise ValueError('invalid attempt')
+    if not isinstance(attempt, str) or uuid.UUID(attempt).hex != attempt:
+        raise ValueError('invalid attempt id')
+    if not window or (allowance is not None and (type(allowance) is not int or allowance < 0)):
+        raise ValueError('invalid accounting policy')
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        if allowance is not None and charged_total(db, window) >= allowance:
+            raise ValueError('allocation exhausted')
+        db.execute('INSERT INTO attempts(owner, kind, attempt, window_id) VALUES (?, ?, ?, ?)',
+                   (owner, kind, attempt, window))
+
+
+def charged_total(db, window):
+    reserved = db.execute("""SELECT COALESCE(SUM(
+        CASE WHEN status='running' THEN reserved ELSE used END), 0)
+        FROM usage_batches WHERE window_id=? OR status='running'""", (window,)).fetchone()[0]
+    attempts = db.execute('SELECT COUNT(*) FROM attempts WHERE window_id=?', (window,)).fetchone()[0]
+    return reserved + attempts
+
+
+def local_policy():
+    from datetime import datetime, timezone
+
+    limit = os.environ.get('AIRCON_ACCOUNT_REQUEST_CAP')
+    window = os.environ.get('AIRCON_ACCOUNT_WINDOW')
+    if limit is not None and not window:
+        raise ValueError('configured cap requires an explicit accounting window')
+    return window or datetime.now(timezone.utc).strftime('%Y-%m'), int(limit) if limit else None
+
+
+def request_private(path, payload):
+    import http.client
+    import json
+    from urllib.parse import urlsplit
+
+    endpoint = urlsplit(os.environ['AIRCON_PRIVATE_USAGE_URL'])
+    secret = os.environ['AIRCON_PRIVATE_USAGE_SECRET']
+    if (endpoint.scheme != 'https' or not endpoint.hostname or endpoint.username
+            or endpoint.query or endpoint.fragment or len(secret) < 32):
+        raise ValueError('invalid private endpoint')
+    with closing(http.client.HTTPSConnection(endpoint.hostname, endpoint.port, timeout=12)) as conn:
+        conn.request('POST', endpoint.path.rstrip('/') + path, json.dumps(payload),
+                     {'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json'})
+        response = conn.getresponse()
+        if response.status != 200:
+            raise ValueError('private endpoint unavailable')
+        return json.loads(response.read(64 * 1024 * 1024))
+
+
+def account_before_dispatch(kind):
+    import uuid
+
+    database = os.environ.get('AIRCON_BIGGO_LOCAL_DB')
+    remote = os.environ.get('AIRCON_PRIVATE_USAGE_URL')
+    attempt = uuid.uuid4().hex
+    if database and remote:
+        raise ValueError('ambiguous accounting role')
+    if database:
+        with closing(sqlite3.connect(Path(database).as_uri() + '?mode=rw', uri=True)) as db:
+            charge_attempt(db, 'private', kind, attempt, *local_policy())
+    elif remote:
+        result = request_private('/attempt', {'kind': kind, 'attempt': attempt})
+        if result != {'status': 'charged', 'attempt': attempt}:
+            raise ValueError('missing accounting acknowledgement')
+    else:
+        raise ValueError('missing accounting endpoint')
+
+
+def completed_export(config):
+    """Serve only the four verified bundle objects and their binding identifiers."""
+    import base64
+    import biggo_coordinator as coord
+
+    if not config.local_db:
+        raise ValueError('local database required')
+    store = coord.open_contents(config)
+    state, revision = store.read_state()
+    if not state or state['status'] != 'completed':
+        raise ValueError('no completed batch')
+    client = coord.CoordinatorClient(store, 'export')
+    client.state = state
+    bundle = client.import_bundle(state['cycleId'], state['stage'])
+    if state.get('bundleHash') != bundle['bundleHash']:
+        raise ValueError('invalid completed bundle binding')
+    paths, _ = client._import_paths(state['cycleId'], state['stage'])
+    files = {}
+    for path in paths.values():
+        body, _ = store.read_snapshot(path)
+        files[path] = base64.b64encode(body).decode('ascii')
+    if store.read_state()[1] != revision:
+        raise ValueError('batch changed during export')
+    keys = ('status', 'cycleId', 'stage', 'snapshotHash', 'snapshotPath',
+            'stageResultHash', 'stageResultPath', 'bundleHash')
+    return {'state': {key: state[key] for key in keys}, 'files': files}
+
+
+class ReceivedBundle:
+    """Read-only adapter for the existing ordered, hash-verified receiver."""
+
+    def __init__(self, config, packet):
+        import base64
+        import biggo_coordinator as coord
+
+        self.config = config
+        self.state = packet['state']
+        self.anchor = packet.get('anchor')
+        stages = self.state['stage'] if self.anchor else 1
+        if type(stages) is not int or not 1 <= stages <= 7:
+            raise ValueError('invalid stage count')
+        if self.state['status'] != 'completed' or len(packet['files']) != 4 * stages:
+            raise ValueError('invalid export')
+        self.files = {key: base64.b64decode(value, validate=True)
+                      for key, value in packet['files'].items()}
+        client = coord.CoordinatorClient(self, 'receive')
+        client.state = self.state
+        bundle = client.import_bundle(self.state['cycleId'], self.state['stage'])
+        if bundle['bundleHash'] != self.state['bundleHash']:
+            raise ValueError('bundle digest mismatch')
+
+    def read_state(self):
+        return self.state, self.state['bundleHash']
+
+    def get_file(self, path):
+        import json
+        import price_cycle
+
+        if path == price_cycle.ANCHOR_PATH and self.anchor:
+            return json.dumps(self.anchor).encode(), self.state['bundleHash']
+        if path == price_cycle.TRANSITION_PATH:
+            return None, None
+        raise ValueError('unsupported private export object')
+
+    def read_snapshot(self, path):
+        return self.files.get(path), None
+
+
+def chain_export(config):
+    """Export one complete month-to-date chain, without private transition credentials."""
+    import base64
+    import biggo_coordinator as coord
+    import price_cycle
+
+    packet = completed_export(config)
+    state = packet['state']
+    store = coord.open_contents(config)
+    anchors = price_cycle.CoordinatorAnchorStore(store)
+    anchor, revision, transition = price_cycle._read_store(anchors)
+    if (price_cycle.validate_anchor(anchor) or anchor['cycle'] != state['cycleId']
+            or anchor['stage'] != state['stage']):
+        raise ValueError('monthly anchor is not at the completed stage')
+    client = coord.CoordinatorClient(store, 'export')
+    price_cycle._stage_chain(client, anchor['startedAt'], anchor['stage'], transition, anchor, state)
+    for stage in range(1, anchor['stage']):
+        cycle = price_cycle._anchor_cycle(anchor['startedAt'], stage)
+        for path in client._bundle_paths(cycle).values():
+            body, _ = store.read_snapshot(path)
+            packet['files'][path] = base64.b64encode(body).decode('ascii')
+    if anchors.read_raw()[1] != revision:
+        raise ValueError('anchor changed during export')
+    packet['anchor'] = anchor
+    return packet
+
+
+def application_from_env():
+    """Construct the private WSGI application using the local database only."""
+    import biggo_coordinator as coord
+
+    config = coord.CoordinatorConfig.from_env()
+    if not config or not config.local_db or os.environ.get('AIRCON_PRIVATE_USAGE_URL'):
+        raise ValueError('private local coordinator required')
+    return usage_app(config.local_db, os.environ['AIRCON_PRIVATE_USAGE_SECRET'],
+                     local_policy, export_config=config)

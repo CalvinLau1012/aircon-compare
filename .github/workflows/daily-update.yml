@@ -271,6 +271,8 @@ jobs:
       - name: 接收 shared BigGo completed bundle（read-only GET；獨立 receive）
         id: completed_sync
         env:
+          AIRCON_PRIVATE_USAGE_URL: ${{ secrets.AIRCON_PRIVATE_USAGE_URL }}
+          AIRCON_PRIVATE_USAGE_SECRET: ${{ secrets.AIRCON_PRIVATE_USAGE_SECRET }}
           AIRCON_BIGGO_COORDINATOR_REPO: ${{ secrets.AIRCON_BIGGO_COORDINATOR_REPO }}
           AIRCON_BIGGO_COORDINATOR_TOKEN: ${{ secrets.AIRCON_BIGGO_COORDINATOR_TOKEN }}
           AIRCON_BIGGO_COORDINATOR_BRANCH: ${{ secrets.AIRCON_BIGGO_COORDINATOR_BRANCH }}
@@ -479,6 +481,8 @@ jobs:
           AIRCON_PRICE_WRITER: github
           # force intent（人手明確一次性）：唔可以直接呼叫 fetch_biggo.py --force-batch；
           # 只可以交由 runner 喺 coordinator lease 之下執行。
+          AIRCON_PRIVATE_USAGE_URL: ${{ secrets.AIRCON_PRIVATE_USAGE_URL }}
+          AIRCON_PRIVATE_USAGE_SECRET: ${{ secrets.AIRCON_PRIVATE_USAGE_SECRET }}
           AIRCON_BIGGO_FORCE_STAGE: ${{ github.event.inputs.force_price_batch }}
           # REBUILD 模式：額外 defense-in-depth，測試模式禁止任何真實 BigGo 網絡入口。
           # 預檢已要求 price stage inactive／force=false；正常路徑行為不變。

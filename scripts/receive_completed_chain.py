@@ -40,7 +40,18 @@ def main():
     cfg = coord.CoordinatorConfig.from_env()
     if cfg is None:
         raise ValueError('coordinator not configured')
-    contents = ReadOnlyContents(cfg)
+    if os.environ.get('AIRCON_PRIVATE_USAGE_URL'):
+        from private_price_store import ReceivedBundle, request_private
+        try:
+            packet = request_private('/chain', {})
+        except OSError:
+            print('private service unavailable; retain verified local files')
+            return
+        contents = ReceivedBundle(cfg, packet)
+        if not contents.anchor:
+            raise ValueError('missing private monthly anchor')
+    else:
+        contents = ReadOnlyContents(cfg)
     state, _ = contents.read_state()
     if not state or state['status'] != 'completed':
         print('chain receiver: remote not completed; no changes')

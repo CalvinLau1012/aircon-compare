@@ -66,7 +66,7 @@ ROUTE_RULES = (
      1, 'fetch_gilman.py', None),
     ('MECAN', r'^(?:MC07WVRQW|MC09WVRQW|MC07VXH|MC09VXH|MC12VXH|MC18VXH|MC24VXH)$',
      1, 'fetch_mecan.py', None),
-    ('GREE', r'^(?:GEH63ZE/GEH63ZC|GWT07ES|GWT09ES|GWT12ES)$',
+    ('GREE', r'^(?:GEH63ZE/GEH63ZC|GWA21(?:07|09|12|18|24)BR|GWT07ES|GWT09ES|GWT12ES)$',
      1, 'fetch_gilman.py', None),
     ('PANASONIC', r'^(?:CW-|RA-|RAW-)', 1, 'fetch_official.py', None),
     ('COMFEE-LEGACY', r'^(?:CWF-|CFW-|CAF|CFS-|CF-)', 1, 'fetch_official.py', None),
@@ -778,6 +778,14 @@ def main(argv=None):
                 except (official_coverage.ObservationError, OSError, ValueError) as e:
                     failures.append(f'coverage observation 建立失敗：{e}')
                     integrity_failure = True
+        progress_db = os.environ.get('AIRCON_OFFICIAL_PROGRESS_DB')
+        if progress_db and not failures and coverage_pending and not args.replay_observation:
+            from scripts.official_progress import retain
+            try:
+                retain(progress_db, staging_repo, receipt)
+            except Exception as exc:
+                failures.append(f'per-model evidence persistence failed: {type(exc).__name__}')
+                integrity_failure = True
     finally:
         _cleanup_staging(staging_tmp)
 

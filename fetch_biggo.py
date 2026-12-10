@@ -120,6 +120,13 @@ def _reserve(kind):
         raise BigGoAbortedError('lease lost／abort：停止新 BigGo 請求')
     if _REQUEST_LIMITER is not None:
         _REQUEST_LIMITER.reserve(kind)
+    if any(os.environ.get(key) for key in ('AIRCON_BIGGO_LOCAL_DB', 'AIRCON_PRIVATE_USAGE_URL',
+                                        'AIRCON_PRIVATE_USAGE_SECRET')):
+        from scripts.private_price_store import account_before_dispatch
+        try:
+            account_before_dispatch(kind)
+        except Exception as exc:
+            raise BigGoAbortedError('accounting unavailable; request cancelled') from exc
 
 
 def reset_request_stats():
