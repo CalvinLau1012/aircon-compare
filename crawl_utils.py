@@ -563,3 +563,31 @@ def load_energy_distributions(csv_path=None):
         seen.add(k)
         canon[lv] = canon.get(lv, 0) + 1
     return reg, canon
+
+
+# Gilman GREE catalogue, PDF page 13, printed page 23 (BR column only).
+# Bind to the exact HK registration. Historical energy grades and warranty
+# terms cannot establish current grades or current warranty eligibility.
+GREE_CATALOGUE_URL = (
+    'https://sagsdmdmgit01.blob.core.windows.net/mdm/Gilman/GREE/GIM18AE/'
+    'Default/ProductCatalogue/Gree_Air_Con_Catalogue.pdf#page=13'
+)
+GREE_CATALOGUE_SHA256 = 'fe40ca31af85bfc542582e9207ad23d59210567ef8bfd83a7a770ba9503ef1ae'
+GREE_CATALOGUE_ROWS = {
+    ('GWA2107BR', 'U2-C200116'): ('350×450×580', '29.5kg'),
+    ('GWA2109BR', 'U2-C200117'): ('350×450×580', '32.5kg'),
+    ('GWA2112BR', 'U2-C200118'): ('375×560×668', '39kg'),
+    ('GWA2118BR', 'U2-C200119'): ('428×660×700', '58kg'),
+    ('GWA2124BR', 'U2-C200120'): ('428×660×770', '68kg'),
+}
+
+
+def reviewed_gree_specs(brand, model, registration):
+    row = GREE_CATALOGUE_ROWS.get((model, registration))
+    if brand not in ('格力', 'GREE') or row is None:
+        return None
+    fields = dict(size=row[0], weight=row[1], remote=True, mode='淨冷', mount='窗口式')
+    evidence = dict(model=model, registration=registration, fields=fields,
+                    url=GREE_CATALOGUE_URL, host='sagsdmdmgit01.blob.core.windows.net',
+                    rawSha256=GREE_CATALOGUE_SHA256, fetchedAt='2026-12-09T16:25:02Z')
+    return dict(fields, sourceEvidence=evidence)

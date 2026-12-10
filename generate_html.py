@@ -20,7 +20,7 @@ from models_data import MODELS, VERSION
 import report_common
 import frontend_assets
 from crawl_utils import (canonical_model_key, load_registrations, ENERGY_LEVELS,
-                         load_energy_distributions)
+                         load_energy_distributions, reviewed_gree_specs)
 
 # ============================================================
 # 型號資料庫（整合報告 + EMSD 官方）
@@ -565,6 +565,11 @@ def load_emsd_models():
         }
         # 官網核實數據覆蓋
         apply_official(item)
+        reviewed = reviewed_gree_specs(r[0], model, r[2])
+        if reviewed:
+            item.update(reviewed['sourceEvidence']['fields'])
+            item['remote'] = '✅'
+            item['specSource'] = reviewed['sourceEvidence']['url']
         if item.get('price_official'):
             item['note'] = 'EMSD 官方登記 · 官網價'
         assign_status(item, blacklist)

@@ -271,6 +271,8 @@ jobs:
       - name: 接收 shared BigGo completed bundle（read-only GET；獨立 receive）
         id: completed_sync
         env:
+          AIRCON_PRIVATE_USAGE_URL: ${{ secrets.AIRCON_PRIVATE_USAGE_URL }}
+          AIRCON_PRIVATE_USAGE_SECRET: ${{ secrets.AIRCON_PRIVATE_USAGE_SECRET }}
           AIRCON_BIGGO_COORDINATOR_REPO: ${{ secrets.AIRCON_BIGGO_COORDINATOR_REPO }}
           AIRCON_BIGGO_COORDINATOR_TOKEN: ${{ secrets.AIRCON_BIGGO_COORDINATOR_TOKEN }}
           AIRCON_BIGGO_COORDINATOR_BRANCH: ${{ secrets.AIRCON_BIGGO_COORDINATOR_BRANCH }}
@@ -279,6 +281,9 @@ jobs:
           AIRCON_BIGGO_REPAIR_RECEIPT: ${{ secrets.AIRCON_BIGGO_REPAIR_RECEIPT }}
         run: |
           python scripts/receive_completed_chain.py
+          if [ "$(sed -n 's/^verified_public_basis=//p' "$GITHUB_OUTPUT")" = true ]; then
+            unset AIRCON_PRIVATE_USAGE_URL
+          fi
           set +e
           python scripts/sync_biggo_completed.py --apply --degraded-exit-zero \
             --report "$RUNNER_TEMP/biggo_completed_sync.json"
@@ -412,6 +417,19 @@ jobs:
           github.event.inputs.repair_release != 'true'
         run: python scripts/price_policy_env.py --policy price-policy.json >> "$GITHUB_ENV"
 
+      - name: Decide BigGo provider route
+        id: biggo_route
+        env:
+          AIRCON_PRIVATE_USAGE_URL: ${{ secrets.AIRCON_PRIVATE_USAGE_URL }}
+          AIRCON_PRIVATE_USAGE_SECRET: ${{ secrets.AIRCON_PRIVATE_USAGE_SECRET }}
+        run: |
+          route=$(python scripts/private_price_store.py --public-route)
+          case "$route" in
+            direct) printf 'route=direct\n' >> "$GITHUB_OUTPUT" ;;
+            legacy|receive-only) printf 'route=receive-only\n' >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+
       # ============ 第 2b 步：新機價格需求／月度 cycle 入口（零 provider） ============
       # 官網 queue 保持原狀；純 coverage pending 不再阻擋下一輪價格啟動。
       # 只有「未處理新機 + 本月未做過」才可開新批次；shared mode 只經
@@ -421,7 +439,7 @@ jobs:
           github.event.inputs.rebuild_verified_snapshot != 'true' &&
           github.event.inputs.repair_release != 'true'
         env:
-          AIRCON_PRICE_QUERY_MODE: ${{ github.event.inputs.receive_only == 'true' && 'receive-only' || secrets.AIRCON_PRICE_QUERY_MODE || env.AIRCON_PRICE_QUERY_MODE }}
+          AIRCON_PRICE_QUERY_MODE: ${{ (github.event.inputs.receive_only == 'true' || steps.biggo_route.outputs.route == 'receive-only') && 'receive-only' || secrets.AIRCON_PRICE_QUERY_MODE || env.AIRCON_PRICE_QUERY_MODE }}
           AIRCON_PRICE_SOURCE_REVISION: ${{ secrets.AIRCON_PRICE_SOURCE_REVISION || env.AIRCON_PRICE_SOURCE_REVISION }}
         run: |
           if [ "${AIRCON_PRICE_QUERY_MODE:-receive-only}" = "normal" ]; then
@@ -436,7 +454,7 @@ jobs:
           github.event.inputs.rebuild_verified_snapshot != 'true' &&
           github.event.inputs.repair_release != 'true'
         env:
-          AIRCON_PRICE_QUERY_MODE: ${{ github.event.inputs.receive_only == 'true' && 'receive-only' || secrets.AIRCON_PRICE_QUERY_MODE || env.AIRCON_PRICE_QUERY_MODE || 'receive-only' }}
+          AIRCON_PRICE_QUERY_MODE: ${{ (github.event.inputs.receive_only == 'true' || steps.biggo_route.outputs.route == 'receive-only') && 'receive-only' || secrets.AIRCON_PRICE_QUERY_MODE || env.AIRCON_PRICE_QUERY_MODE || 'receive-only' }}
           AIRCON_PRICE_CYCLE_ENABLED: ${{ secrets.AIRCON_PRICE_CYCLE_ENABLED || env.AIRCON_PRICE_CYCLE_ENABLED }}
           AIRCON_PRICE_SHARED_CYCLE: ${{ secrets.AIRCON_PRICE_SHARED_CYCLE || env.AIRCON_PRICE_SHARED_CYCLE }}
           AIRCON_PRICE_SOURCE_REVISION: ${{ secrets.AIRCON_PRICE_SOURCE_REVISION || env.AIRCON_PRICE_SOURCE_REVISION }}
@@ -472,13 +490,15 @@ jobs:
         env:
           BIGGO_CLIENT_ID: ${{ secrets.BIGGO_CLIENT_ID }}
           BIGGO_CLIENT_SECRET: ${{ secrets.BIGGO_CLIENT_SECRET }}
-          AIRCON_PRICE_QUERY_MODE: ${{ github.event.inputs.receive_only == 'true' && 'receive-only' || secrets.AIRCON_PRICE_QUERY_MODE || env.AIRCON_PRICE_QUERY_MODE || 'receive-only' }}
+          AIRCON_PRICE_QUERY_MODE: ${{ (github.event.inputs.receive_only == 'true' || steps.biggo_route.outputs.route == 'receive-only') && 'receive-only' || secrets.AIRCON_PRICE_QUERY_MODE || env.AIRCON_PRICE_QUERY_MODE || 'receive-only' }}
           AIRCON_PRICE_CYCLE_ENABLED: ${{ secrets.AIRCON_PRICE_CYCLE_ENABLED || env.AIRCON_PRICE_CYCLE_ENABLED }}
           AIRCON_PRICE_SHARED_CYCLE: ${{ secrets.AIRCON_PRICE_SHARED_CYCLE || env.AIRCON_PRICE_SHARED_CYCLE }}
           AIRCON_PRICE_SOURCE_REVISION: ${{ secrets.AIRCON_PRICE_SOURCE_REVISION || env.AIRCON_PRICE_SOURCE_REVISION }}
           AIRCON_PRICE_WRITER: github
           # force intent（人手明確一次性）：唔可以直接呼叫 fetch_biggo.py --force-batch；
           # 只可以交由 runner 喺 coordinator lease 之下執行。
+          AIRCON_PRIVATE_USAGE_URL: ${{ secrets.AIRCON_PRIVATE_USAGE_URL }}
+          AIRCON_PRIVATE_USAGE_SECRET: ${{ secrets.AIRCON_PRIVATE_USAGE_SECRET }}
           AIRCON_BIGGO_FORCE_STAGE: ${{ github.event.inputs.force_price_batch }}
           # REBUILD 模式：額外 defense-in-depth，測試模式禁止任何真實 BigGo 網絡入口。
           # 預檢已要求 price stage inactive／force=false；正常路徑行為不變。
@@ -502,6 +522,10 @@ jobs:
           python scripts/biggo_stage_runner.py \
             --status-out "$RUNNER_TEMP/biggo-stage-status.json"
           rc=$?
+          if [ -n "${AIRCON_PRIVATE_USAGE_URL:-}" ] && [ -s "$RUNNER_TEMP/biggo-stage-status.json" ]; then
+            python scripts/private_price_store.py --report-status "$RUNNER_TEMP/biggo-stage-status.json" ||
+              echo "::warning::BigGo batch status report unavailable"
+          fi
           set -e
           {
             echo "### BigGo 價錢快照"

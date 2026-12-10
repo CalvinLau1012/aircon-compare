@@ -380,10 +380,20 @@ def main(argv=None):
         cfg = coord.CoordinatorConfig.from_env()
     except coord.CoordinatorConfigError:
         return finish(2, 'coordinator-config-invalid')
+    from_private = bool(os.environ.get('AIRCON_PRIVATE_USAGE_URL'))
+    if cfg is None and from_private:
+        cfg = coord.CoordinatorConfig('private/export', '')
     if cfg is None:
         print('❌ coordinator 未配置；零網絡、零寫入', file=sys.stderr)
         return finish(2, 'coordinator-not-configured')
-    contents = coord.GitHubContentsClient(cfg)
+    if from_private:
+        from private_price_store import ReceivedBundle, request_private
+        try:
+            contents = ReceivedBundle(cfg, request_private('/completed', {}))
+        except Exception as exc:
+            return finish(2, 'private-export-unavailable', error=type(exc).__name__)
+    else:
+        contents = coord.GitHubContentsClient(cfg)
     try:
         state, _sha = contents.read_state()
     except coord.CoordinatorError as e:

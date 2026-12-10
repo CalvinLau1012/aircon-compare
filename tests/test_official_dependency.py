@@ -90,6 +90,12 @@ def test_gilman_missing_curl_reports_real_target_failures_and_preserves_output(
         tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(g, 'BRANDS', {'GREE': g.BRANDS['GREE']})
 
+    monkeypatch.setattr(g, 'BASE', str(tmp_path))
+    (tmp_path / 'update_queue.json').write_text('{"models":["FRESH-01","OTHER-01"]}')
+    (tmp_path / 'emsd_空調能源標籤.csv').write_text(
+        '品牌,型號\n格力,FRESH-01\n海信,OTHER-01\n', encoding='utf-8')
+    targets = sorted([*g.BRANDS['GREE']['models'], 'FRESH-01'])
+
     def missing(url):
         raise official_http.OfficialTransportError('dependency-missing')
 
@@ -104,8 +110,8 @@ def test_gilman_missing_curl_reports_real_target_failures_and_preserves_output(
              if l.startswith('AIRCON_FETCH_RECEIPT ')]
     assert lines
     receipt = json.loads(lines[-1].split(' ', 1)[1])
-    assert receipt['attempted'] == 4 and receipt['failed'] == 4
-    assert receipt['failedModels'] == list(g.BRANDS['GREE']['models'])
+    assert receipt['attempted'] == len(targets) and receipt['failed'] == len(targets)
+    assert receipt['failedModels'] == targets
     assert set(receipt['failureReasons'].values()) == {'catalogue-dependency-missing'}
     assert 'http' not in json.dumps(receipt).lower()
 

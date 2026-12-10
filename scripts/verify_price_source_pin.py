@@ -28,7 +28,7 @@ CODE_PATHS = (
     'queue_utils.py', 'crawl_utils.py', 'model_lifecycle.py',
     'biggo_canonical.py', 'biggo_limiter.py', 'biggo_candidate.py',
     'biggo_smoke_result.py', 'biggo_acquisition.py',
-    'scripts/biggo_apply.py', 'scripts/biggo_coordinator.py', 'price_demand.py',
+    'scripts/private_price_store.py', 'scripts/seed_private_price_store.py', 'scripts/biggo_apply.py', 'scripts/biggo_coordinator.py', 'price_demand.py',
     'scripts/biggo_stage_runner.py', 'scripts/sync_biggo_completed.py',
     'scripts/receive_completed_chain.py', 'scripts/verify_biggo_stage_artifacts.py',
     'scripts/price_status.py', 'scripts/price_cycle.py',
