@@ -203,6 +203,25 @@ def _cache_page(cache, url):
     return raw, (row.get('fetchedAt') or None)
 
 
+def catalogue_targets():
+    """Include newly registered queue models without guessing brands from prefixes."""
+    brands = {key: dict(value, models=list(value['models'])) for key, value in BRANDS.items()}
+    queue = os.path.join(BASE, 'update_queue.json')
+    csv_path = os.path.join(BASE, 'emsd_空調能源標籤.csv')
+    if not os.path.isfile(queue) or not os.path.isfile(csv_path):
+        return brands
+    with open(queue, encoding='utf-8') as stream:
+        queued = set(json.load(stream).get('models', []))
+    labels = {'格力': 'GREE', '三菱重工': 'MITSUBISHIHEAVY'}
+    with open(csv_path, encoding='utf-8-sig', newline='') as stream:
+        for row in csv.DictReader(stream):
+            brand = labels.get(row['品牌'])
+            model = row['型號']
+            if brand in brands and model in queued and model not in brands[brand]['models']:
+                brands[brand]['models'].append(model)
+    return brands
+
+
 def scan(cache_dir=None, cache_manifest=None):
     cache = _load_cache_manifest(cache_manifest)
     pages = {}
@@ -211,7 +230,7 @@ def scan(cache_dir=None, cache_manifest=None):
     failures = []
     reasons = {}
     catalog = {}
-    for brand, spec in BRANDS.items():
+    for brand, spec in catalogue_targets().items():
         rows = []
         expected_pages = None
         expected_total = None
@@ -292,6 +311,8 @@ def main(argv=None):
                     if spec:
                         reviewed[model] = spec
     acquired = None
+    if reviewed and (args.cache_dir or args.cache_manifest):
+        raise ValueError('offline replay requires the original reviewed PDF evidence')
     if reviewed:
         evidence = next(iter(reviewed.values()))['sourceEvidence']
         digest = hashlib.sha256()
@@ -339,13 +360,13 @@ def main(argv=None):
         # missing executable/TLS/HTTP failure is never disguised as coverage
         # pending.
         failed_brands = sorted({f.split(':', 1)[0] for f in failures})
-        failed_targets = sorted({m for b in failed_brands for m in BRANDS[b]['models']})
+        failed_targets = sorted({m for b in failed_brands for m in catalog[b]['targets']})
         brand_reason = {}
         for brand in failed_brands:
             values = [reasons[k] for k in reasons if k.startswith(brand + ':')]
             brand_reason[brand] = values[0] if values else 'transport-error'
         model_reasons = {m: 'catalogue-' + brand_reason[b]
-                         for b in failed_brands for m in BRANDS[b]['models']}
+                         for b in failed_brands for m in catalog[b]['targets']}
         emit_fetch_receipt('fetch_gilman.py', len(failed_targets), 0,
                            len(failed_targets),
                            succeeded_models=[], already_verified=[],

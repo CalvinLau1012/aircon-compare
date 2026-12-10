@@ -38,9 +38,12 @@ class ReadOnlyContents(coord.GitHubContentsClient):
 
 def main():
     cfg = coord.CoordinatorConfig.from_env()
+    from_private = bool(os.environ.get('AIRCON_PRIVATE_USAGE_URL'))
     if cfg is None:
-        raise ValueError('coordinator not configured')
-    if os.environ.get('AIRCON_PRIVATE_USAGE_URL'):
+        if not from_private:
+            raise ValueError('coordinator not configured')
+        cfg = coord.CoordinatorConfig('private/export', '')
+    if from_private:
         from private_price_store import ReceivedBundle, request_private
         try:
             packet = request_private('/chain', {})

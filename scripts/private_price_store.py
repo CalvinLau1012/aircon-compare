@@ -1,6 +1,8 @@
 """Offline preparation of private coordinator storage and isolated public usage records."""
+import argparse
 import hashlib
 import os
+import re
 import sqlite3
 import tempfile
 from contextlib import closing
@@ -8,7 +10,10 @@ from pathlib import Path
 
 SCHEMA = """
 CREATE TABLE attempts(owner TEXT NOT NULL, kind TEXT NOT NULL, attempt TEXT PRIMARY KEY,
-                      window_id TEXT NOT NULL, recorded_at TEXT DEFAULT CURRENT_TIMESTAMP);
+                      window_id TEXT NOT NULL, batch TEXT,
+                      recorded_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE batch_reports(batch TEXT, status TEXT, tokens INTEGER, searches INTEGER,
+                           PRIMARY KEY(batch, status, tokens, searches));
 CREATE TABLE objects(path TEXT PRIMARY KEY, body BLOB NOT NULL, revision INTEGER NOT NULL);
 CREATE TABLE history(path TEXT, revision INTEGER, message TEXT, digest TEXT,
                      PRIMARY KEY(path, revision));
@@ -110,9 +115,12 @@ def usage_app(database, secret, allocation, *, export_config=None):
                 export = chain_export if path == '/chain' else completed_export
                 return reply('200 OK', export(export_config))
             with closing(sqlite3.connect(uri, uri=True)) as db:
-                if path == '/attempt' and set(data) == {'kind', 'attempt'}:
-                    charge_attempt(db, 'public', data['kind'], data['attempt'], *allocation())
+                if path == '/attempt' and set(data) == {'kind', 'attempt', 'batch'}:
+                    charge_attempt(db, 'public', data['kind'], data['attempt'], *allocation(), batch=data['batch'])
                     return reply('200 OK', {'status': 'charged', 'attempt': data['attempt']})
+                if path == '/batch-status' and set(data) == {'batch', 'status', 'token', 'search'}:
+                    append_batch_report(db, **data)
+                    return reply('200 OK', {'status': 'recorded'})
                 if path == '/reserve' and set(data) == {'batch', 'requested'}:
                     window, allowance = allocation()
                     status = reserve_usage(db, **data, window_id=window, allowance=allowance, owner='public')
@@ -130,7 +138,7 @@ def usage_app(database, secret, allocation, *, export_config=None):
     return handle
 
 
-def charge_attempt(db, owner, kind, attempt, window, allowance):
+def charge_attempt(db, owner, kind, attempt, window, allowance, *, batch=None):
     """Charge before dispatch. A lost acknowledgement cannot permit a second call."""
     import uuid
 
@@ -138,14 +146,42 @@ def charge_attempt(db, owner, kind, attempt, window, allowance):
         raise ValueError('invalid attempt')
     if not isinstance(attempt, str) or uuid.UUID(attempt).hex != attempt:
         raise ValueError('invalid attempt id')
+    if owner == 'public' and not valid_public_batch(batch):
+        raise ValueError('invalid public batch')
     if not window or (allowance is not None and (type(allowance) is not int or allowance < 0)):
         raise ValueError('invalid accounting policy')
     with db:
         db.execute('BEGIN IMMEDIATE')
         if allowance is not None and charged_total(db, window) >= allowance:
             raise ValueError('allocation exhausted')
-        db.execute('INSERT INTO attempts(owner, kind, attempt, window_id) VALUES (?, ?, ?, ?)',
-                   (owner, kind, attempt, window))
+        db.execute('INSERT INTO attempts(owner, kind, attempt, window_id, batch) VALUES (?, ?, ?, ?, ?)',
+                   (owner, kind, attempt, window, batch))
+
+
+def valid_public_batch(batch):
+    return isinstance(batch, str) and re.fullmatch(r'[1-9][0-9]{0,19}:[1-9][0-9]{0,9}', batch)
+
+
+def public_batch():
+    batch = os.environ['GITHUB_RUN_ID'] + ':' + os.environ['GITHUB_RUN_ATTEMPT']
+    if not valid_public_batch(batch):
+        raise ValueError('invalid public run identity')
+    return batch
+
+
+def append_batch_report(db, batch, status, token, search):
+    if (not valid_public_batch(batch) or status not in ('completed', 'limited', 'other')
+            or any(type(n) is not int or n < 0 for n in (token, search))):
+        raise ValueError('invalid batch report')
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        counts = dict(db.execute(
+            "SELECT kind, COUNT(*) FROM attempts WHERE owner='public' AND batch=? GROUP BY kind",
+            (batch,)))
+        if token > counts.get('token', 0) or search > counts.get('search', 0):
+            raise ValueError('report exceeds recorded attempts')
+        db.execute('INSERT OR IGNORE INTO batch_reports VALUES (?, ?, ?, ?)',
+                   (batch, status, token, search))
 
 
 def charged_total(db, window):
@@ -166,6 +202,10 @@ def local_policy():
     return window or datetime.now(timezone.utc).strftime('%Y-%m'), int(limit) if limit else None
 
 
+class PrivateServiceUnavailable(OSError):
+    pass
+
+
 def request_private(path, payload):
     import http.client
     import json
@@ -180,9 +220,15 @@ def request_private(path, payload):
         conn.request('POST', endpoint.path.rstrip('/') + path, json.dumps(payload),
                      {'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json'})
         response = conn.getresponse()
+        if response.status in (409, 502, 503, 504):
+            raise PrivateServiceUnavailable(f'private endpoint returned HTTP {response.status}')
         if response.status != 200:
-            raise ValueError('private endpoint unavailable')
-        return json.loads(response.read(64 * 1024 * 1024))
+            raise ValueError(f'private endpoint returned HTTP {response.status}')
+        max_size = 64 * 1024 * 1024
+        body = response.read(max_size + 1)
+        if len(body) > max_size:
+            raise ValueError('private response is too large')
+        return json.loads(body)
 
 
 def account_before_dispatch(kind):
@@ -197,7 +243,7 @@ def account_before_dispatch(kind):
         with closing(sqlite3.connect(Path(database).as_uri() + '?mode=rw', uri=True)) as db:
             charge_attempt(db, 'private', kind, attempt, *local_policy())
     elif remote:
-        result = request_private('/attempt', {'kind': kind, 'attempt': attempt})
+        result = request_private('/attempt', {'kind': kind, 'attempt': attempt, 'batch': public_batch()})
         if result != {'status': 'charged', 'attempt': attempt}:
             raise ValueError('missing accounting acknowledgement')
     else:
@@ -308,3 +354,32 @@ def application_from_env():
         raise ValueError('private local coordinator required')
     return usage_app(config.local_db, os.environ['AIRCON_PRIVATE_USAGE_SECRET'],
                      local_policy, export_config=config)
+
+
+def main():
+    """Run the authenticated service on loopback behind the private TLS proxy."""
+    from wsgiref.simple_server import make_server
+
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--port', type=int)
+    group.add_argument('--report-status', type=Path)
+    options = parser.parse_args()
+    if options.report_status:
+        import json
+
+        doc = json.loads(options.report_status.read_text())
+        requests = doc.get('requests') or {}
+        status = 'completed' if doc.get('status') == 'completed' else 'other'
+        if doc.get('cooldownUntil'):
+            status = 'limited'
+        request_private('/batch-status', dict(batch=public_batch(), status=status,
+                                             token=requests.get('token', 0),
+                                             search=requests.get('search', 0)))
+        return
+    with make_server('127.0.0.1', options.port, application_from_env()) as server:
+        server.serve_forever()
+
+
+if __name__ == '__main__':
+    main()

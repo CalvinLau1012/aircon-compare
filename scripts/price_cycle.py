@@ -1033,6 +1033,20 @@ def reconcile_shared(meta, anchor_doc, transition_doc, store, client, repo_root,
         return {'state': state, 'applied': [],
                 'cycle': _anchor_cycle(start, target_stage),
                 'meta': meta, 'recovered': True}
+    # The final stage clears price_batch_start. Replaying it would recreate
+    # a closed cycle and change application times. Verify every post-image first.
+    if (start_idx == len(bundles) == PRICE_BATCH_DAYS
+            and meta.get('appliedBundleHash') == bundles[-1]['bundleHash']
+            and not meta.get('price_batch_start')):
+        import sync_biggo_completed as receiver
+        try:
+            receiver.verify_local_post(bundles[-1], meta, repo_root)
+        except receiver.SyncError as exc:
+            raise AnchorError('terminal-post-mismatch') from exc
+        if not dry_run:
+            _sync_anchor(store, anchor_doc, bundles)
+        return {'state': state, 'applied': [], 'cycle': _anchor_cycle(start, target_stage),
+                'meta': meta, 'dryRun': dry_run, 'plannedFrom': start_idx}
     local_idx = start_idx
     to_apply = bundles[start_idx:]
     local_hash = _repo_snapshot_hash(repo_root)

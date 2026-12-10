@@ -107,6 +107,10 @@ def main():
     args = parser.parse_args()
     root = args.directory
     targets = json.loads((root / 'official_batch_receipt.json').read_text())['missingModels']
+    discover_models(root, targets, args.progress_db)
+
+
+def discover_models(root, targets, database):
     def key(value):
         return re.sub('[^A-Z0-9]', '', value.upper())
     brands = defaultdict(set)
@@ -120,7 +124,7 @@ def main():
             print(json.dumps(dict(model=model, error='unknown or ambiguous brand')))
             continue
         groups[SOURCES[next(iter(choices))]].append(model)
-    with closing(sqlite3.connect(args.progress_db or ':memory:')) as db:
+    with closing(sqlite3.connect(database or ':memory:')) as db:
         scan_due(db, groups)
 
 

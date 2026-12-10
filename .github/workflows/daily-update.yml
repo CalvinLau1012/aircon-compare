@@ -506,6 +506,10 @@ jobs:
           python scripts/biggo_stage_runner.py \
             --status-out "$RUNNER_TEMP/biggo-stage-status.json"
           rc=$?
+          if [ -n "${AIRCON_PRIVATE_USAGE_URL:-}" ] && [ -s "$RUNNER_TEMP/biggo-stage-status.json" ]; then
+            python scripts/private_price_store.py --report-status "$RUNNER_TEMP/biggo-stage-status.json" ||
+              echo "::warning::BigGo batch status report unavailable"
+          fi
           set -e
           {
             echo "### BigGo 價錢快照"
