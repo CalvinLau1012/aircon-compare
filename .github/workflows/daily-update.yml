@@ -425,7 +425,8 @@ jobs:
         run: |
           route=$(python scripts/private_price_store.py --public-route)
           case "$route" in
-            direct|receive-only|legacy) printf 'route=%s\n' "$route" >> "$GITHUB_OUTPUT" ;;
+            direct) printf 'route=direct\n' >> "$GITHUB_OUTPUT" ;;
+            legacy|receive-only) printf 'route=receive-only\n' >> "$GITHUB_OUTPUT" ;;
             *) exit 1 ;;
           esac
 
