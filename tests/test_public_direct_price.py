@@ -20,8 +20,8 @@ def test_public_provider_dispatch_is_metered_and_rechecks_private_priority(tmp_p
     import http.client
 
     path = tmp_path / 'meter.db'
-    last_second = dt.datetime(2027, 1, 1, 15, 59, 59, tzinfo=dt.timezone.utc)
-    next_day = dt.datetime(2027, 1, 1, 16, 0, tzinfo=dt.timezone.utc)
+    last_second = dt.datetime(2027, 1, 1, 16, 59, 59, tzinfo=dt.timezone.utc)
+    next_day = dt.datetime(2027, 1, 1, 17, 0, tzinfo=dt.timezone.utc)
     clock = [dt.datetime(2026, 12, 31, 15, tzinfo=dt.timezone.utc)]
     real_now = price_cycle.hkt_now
     monkeypatch.setattr(price_cycle, 'hkt_now',

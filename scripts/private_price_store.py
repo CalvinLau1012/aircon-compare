@@ -112,9 +112,9 @@ def public_route(db, now=None):
             raise ValueError('private anchor invalid')
         if anchor['month'] >= month:
             return 'private-cycle'
-    # The private writer has the entire first Hong Kong calendar day.
-    if now.day == 1:
-        return 'private-first-day'
+    # The private writer has priority until 01:00 HKT on the second.
+    if now.day == 1 or (now.day == 2 and now.hour == 0):
+        return 'private-priority-window'
     return 'direct'
 
 
