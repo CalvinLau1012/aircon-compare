@@ -20,7 +20,8 @@ def test_public_provider_dispatch_is_metered_and_rechecks_private_priority(tmp_p
     import http.client
 
     path = tmp_path / 'meter.db'
-    month = dt.datetime(2027, 1, 1, 2, tzinfo=dt.timezone.utc)
+    last_second = dt.datetime(2027, 1, 1, 15, 59, 59, tzinfo=dt.timezone.utc)
+    next_day = dt.datetime(2027, 1, 1, 16, 0, tzinfo=dt.timezone.utc)
     clock = [dt.datetime(2026, 12, 31, 15, tzinfo=dt.timezone.utc)]
     real_now = price_cycle.hkt_now
     monkeypatch.setattr(price_cycle, 'hkt_now',
@@ -78,7 +79,12 @@ def test_public_provider_dispatch_is_metered_and_rechecks_private_priority(tmp_p
         fetch_biggo._get_access_token()
     assert outbound == []
 
-    clock[0] = month
+    clock[0] = last_second
+    with pytest.raises(fetch_biggo.BigGoAbortedError):
+        fetch_biggo._get_access_token()
+    assert outbound == []
+
+    clock[0] = next_day
     def search():
         return fetch_biggo._api_search('GWA2107BR', max_attempts=1, use_cooldown=False,
                                       use_pace=False, sleep_on_error=False)

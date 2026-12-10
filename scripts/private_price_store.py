@@ -112,9 +112,9 @@ def public_route(db, now=None):
             raise ValueError('private anchor invalid')
         if anchor['month'] >= month:
             return 'private-cycle'
-    # Give the private 00:30 daily run its first opportunity each day.
-    if now.hour == 0:
-        return 'private-schedule'
+    # The private writer has the entire first Hong Kong calendar day.
+    if now.day == 1:
+        return 'private-first-day'
     return 'direct'
 
 
