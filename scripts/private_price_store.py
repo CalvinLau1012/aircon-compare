@@ -8,6 +8,8 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
+MIGRATION_PATH = 'coordinator/private-migration-baseline.json'
+
 SCHEMA = """
 CREATE TABLE attempts(owner TEXT NOT NULL, kind TEXT NOT NULL, attempt TEXT PRIMARY KEY,
                       window_id TEXT NOT NULL, batch TEXT,
@@ -82,6 +84,32 @@ def reserve_usage(db, batch, requested, allowance, *, window_id, owner):
         return 'running'
 
 
+def public_route(db, now=None):
+    """Prefer a current private cycle and enforce the archived month's boundary."""
+    import json
+    import price_cycle
+
+    row = db.execute('SELECT body FROM objects WHERE path=?', (MIGRATION_PATH,)).fetchone()
+    if not row:
+        return 'baseline-unavailable'
+    baseline = json.loads(row[0])
+    now = price_cycle.hkt_now(now)
+    month = price_cycle.cycle_month(now)
+    if month < baseline['firstMonth']:
+        return 'migration-hold'
+    row = db.execute('SELECT body FROM objects WHERE path=?', (price_cycle.ANCHOR_PATH,)).fetchone()
+    if row:
+        anchor = json.loads(row[0])
+        if price_cycle.validate_anchor(anchor):
+            raise ValueError('private anchor invalid')
+        if anchor['month'] >= month:
+            return 'private-cycle'
+    # Give the private 00:30 daily run its first opportunity each day.
+    if now.hour == 0:
+        return 'private-schedule'
+    return 'direct'
+
+
 def usage_app(database, secret, allocation, *, export_config=None):
     """WSGI endpoint behind TLS. Only local policy supplies the window and allowance."""
     import hmac
@@ -115,6 +143,8 @@ def usage_app(database, secret, allocation, *, export_config=None):
                 export = chain_export if path == '/chain' else completed_export
                 return reply('200 OK', export(export_config))
             with closing(sqlite3.connect(uri, uri=True)) as db:
+                if path == '/public-route' and not data:
+                    return reply('200 OK', {'route': public_route(db)})
                 if path == '/attempt' and set(data) == {'kind', 'attempt', 'batch'}:
                     charge_attempt(db, 'public', data['kind'], data['attempt'], *allocation(), batch=data['batch'])
                     return reply('200 OK', {'status': 'charged', 'attempt': data['attempt']})
@@ -152,6 +182,8 @@ def charge_attempt(db, owner, kind, attempt, window, allowance, *, batch=None):
         raise ValueError('invalid accounting policy')
     with db:
         db.execute('BEGIN IMMEDIATE')
+        if owner == 'public' and public_route(db) != 'direct':
+            raise ValueError('public provider phase not eligible')
         if allowance is not None and charged_total(db, window) >= allowance:
             raise ValueError('allocation exhausted')
         db.execute('INSERT INTO attempts(owner, kind, attempt, window_id, batch) VALUES (?, ?, ?, ?, ?)',
@@ -345,6 +377,23 @@ def chain_export(config):
     return packet
 
 
+def archived_baseline(contents, root):
+    """Recheck the archived receipt against the private material on disk."""
+    import json
+    from seed_private_price_store import verified_baseline
+
+    raw, _ = contents.get_file(MIGRATION_PATH)
+    if not raw:
+        return None
+    archive = json.loads(raw)
+    anchor, receipt, hashes = verified_baseline(Path(root))
+    if anchor['cycle'] != archive['anchor']['cycle'] or hashes != archive['postHashes']:
+        raise ValueError('archived baseline diverged')
+    if receipt['bundleHash'] != archive['receipt']['bundleHash']:
+        raise ValueError('archived bundle identity diverged')
+    return archive['receipt']
+
+
 def application_from_env():
     """Construct the private WSGI application using the local database only."""
     import biggo_coordinator as coord
@@ -364,7 +413,18 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--port', type=int)
     group.add_argument('--report-status', type=Path)
+    group.add_argument('--public-route', action='store_true')
     options = parser.parse_args()
+    if options.public_route:
+        if not os.environ.get('AIRCON_PRIVATE_USAGE_URL'):
+            print('legacy')
+        else:
+            try:
+                result = request_private('/public-route', {})
+            except (OSError, ValueError):
+                result = {}
+            print('direct' if result.get('route') == 'direct' else 'receive-only')
+        return
     if options.report_status:
         import json
 

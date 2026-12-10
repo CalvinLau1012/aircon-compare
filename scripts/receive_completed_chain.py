@@ -65,7 +65,7 @@ def main():
         raise ValueError('terminal state and monthly anchor disagree')
     cfg.snapshot_dir = published_root(state)
     output = os.environ.get('GITHUB_OUTPUT')
-    if output:
+    if output and not from_private:
         with open(output, 'a', encoding='utf-8') as stream:
             stream.write('snapshot_dir=' + cfg.snapshot_dir + '\n')
     meta = batch_utils.load_meta(str(ROOT / 'prices_meta.json'))
@@ -77,10 +77,29 @@ def main():
     revision = policy['sourceRevision']
     verify_price_source_pin.verify_git(str(ROOT), revision)
     client = coord.CoordinatorClient(contents, owner='read-only-chain-receiver')
-    result = price_cycle.reconcile_shared(
-        meta, anchor, transition, store, client, str(ROOT),
-        meta_path=str(ROOT / 'prices_meta.json'), writer_role='github',
-        actual_source=revision)
+    try:
+        result = price_cycle.reconcile_shared(
+            meta, anchor, transition, store, client, str(ROOT),
+            meta_path=str(ROOT / 'prices_meta.json'), writer_role='github',
+            actual_source=revision)
+    except price_cycle.AnchorError as exc:
+        if (not from_private or str(exc) != 'local-files-not-in-chain'
+                or not cfg.token or not output):
+            raise
+        # A completed direct-public batch may have a different baseline.
+        # Only accept an independently verified public post-image here.
+        public_config = coord.CoordinatorConfig.from_env()
+        public = ReadOnlyContents(public_config)
+        public_store = price_cycle.CoordinatorAnchorStore(public)
+        public_anchor, _, public_transition = price_cycle._read_store(public_store)
+        public_client = coord.CoordinatorClient(public, owner='verify-direct-public')
+        if (not public_anchor or price_cycle._verify_local_material(
+                meta, public_anchor, public_client, str(ROOT), public_transition)):
+            raise
+        with open(output, 'a', encoding='utf-8') as stream:
+            stream.write('verified_public_basis=true\n')
+        print('private chain differs; retained verified direct-public baseline')
+        return
     print(json.dumps({'receivedStages': result.get('applied'), 'cycle': result['cycle']}))
 
 
