@@ -1133,9 +1133,117 @@
       "key": "白朗|BWC07FV",
       "model": "BWC07FV",
       "status": "pending"
+    },
+    {
+      "brand": "Panasonic",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "PANASONIC|CSLU9DKACULU9DKA",
+      "model": "CS-LU9DKA / CU-LU9DKA",
+      "status": "pending"
+    },
+    {
+      "brand": "Panasonic",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "PANASONIC|CSLU12DKACULU12DKA",
+      "model": "CS-LU12DKA / CU-LU12DKA",
+      "status": "pending"
+    },
+    {
+      "brand": "Panasonic",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "PANASONIC|CSLU18DKACULU18DKA",
+      "model": "CS-LU18DKA / CU-LU18DKA",
+      "status": "pending"
+    },
+    {
+      "brand": "Panasonic",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "PANASONIC|CSLZ9DKACULZ9DKA",
+      "model": "CS-LZ9DKA / CU-LZ9DKA",
+      "status": "pending"
+    },
+    {
+      "brand": "Panasonic",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "PANASONIC|CSLZ12DKACULZ12DKA",
+      "model": "CS-LZ12DKA / CU-LZ12DKA",
+      "status": "pending"
+    },
+    {
+      "brand": "Panasonic",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "PANASONIC|CSLZ18DKACULZ18DKA",
+      "model": "CS-LZ18DKA / CU-LZ18DKA",
+      "status": "pending"
+    },
+    {
+      "brand": "開利",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "CARRIER|42HWSQ09VW36HWSQ09VC",
+      "model": "42HWSQ09VW/36HWSQ09VC",
+      "status": "pending"
+    },
+    {
+      "brand": "開利",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "CARRIER|42HWSQ12VW36HWSQ12VC",
+      "model": "42HWSQ12VW/36HWSQ12VC",
+      "status": "pending"
+    },
+    {
+      "brand": "開利",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "CARRIER|42HWSC12VW36HWSC12VC",
+      "model": "42HWSC12VW/36HWSC12VC",
+      "status": "pending"
+    },
+    {
+      "brand": "開利",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "CARRIER|42HWSC09VW36HWSC09VC",
+      "model": "42HWSC09VW/36HWSC09VC",
+      "status": "pending"
+    },
+    {
+      "brand": "白朗",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "白朗|BWC09FV",
+      "model": "BWC09FV",
+      "status": "pending"
+    },
+    {
+      "brand": "白朗",
+      "evidence": [],
+      "firstSeen": "2026-12-11",
+      "firstSeenAt": "2026-12-11T08:12:14Z",
+      "key": "白朗|BWC12FV",
+      "model": "BWC12FV",
+      "status": "pending"
     }
   ],
   "kind": "aircon-price-demand",
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T22:48:03Z"
+  "updatedAt": "2026-12-11T08:12:14Z"
 }
