@@ -24,3 +24,8 @@ python scripts/run_acceptance.py --report /tmp/acceptance.json --log-dir /tmp/ac
 ```
 
 公開文件內的日期、筆數、build 與 run 只作所列發布的當次證據；現行狀態以 live metadata 及最新成功 Actions 為準。
+
+
+## 2026-12-11 — 公開價格流程文件索引
+
+查價資格見 [需求摘要](../需求摘要.md) 與 [決策紀錄](DECISIONS.md)，正式驗收見 [項目狀態](STATUS.md)，面向使用者的變更見 [README](../README.md)、[CHANGELOG](../CHANGELOG.md)及[公開網站的頁內更新日誌](https://calvinlau1012.github.io/aircon-compare/)。
