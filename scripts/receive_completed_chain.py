@@ -36,6 +36,33 @@ class ReadOnlyContents(coord.GitHubContentsClient):
         raise RuntimeError('receiver must not write coordinator')
 
 
+def verify_archived_month(cfg, output):
+    """Select the public receiver only for the already applied terminal bundle."""
+    if not output or not cfg.token:
+        raise ValueError('missing archive verification configuration')
+    public = ReadOnlyContents(cfg)
+    state, _ = public.read_state()
+    anchor, _, transition = price_cycle._read_store(price_cycle.CoordinatorAnchorStore(public))
+    meta = batch_utils.load_meta(str(ROOT / 'prices_meta.json'))
+    if (not state or not anchor or price_cycle.validate_anchor(anchor)
+            or not transition or price_cycle.validate_transition(transition, initial_base=anchor.get('initialBaseHash'))
+            or state.get('status') != 'completed' or anchor['status'] != 'completed'
+            or anchor['month'] != price_cycle.cycle_month()
+            or anchor['month'] != meta.get('last_price_month')
+            or meta.get('price_batch_start')
+            or state.get('stage') != anchor['stage'] or anchor['stage'] != batch_utils.PRICE_BATCH_DAYS
+            or state.get('cycleId') != anchor['cycle'] or anchor['cycle'] != meta.get('last_applied_cycle')
+            or state.get('bundleHash') != anchor.get('lastBundleHash')
+            or meta.get('appliedSnapshotHash') != price_cycle._repo_snapshot_hash(str(ROOT))):
+        raise ValueError('archive identity mismatch')
+    cfg.snapshot_dir = published_root(state)
+    client = coord.CoordinatorClient(public, owner='verify-archived-month')
+    if price_cycle._verify_local_material(meta, anchor, client, str(ROOT), transition):
+        raise ValueError('archive material mismatch')
+    with open(output, 'a', encoding='utf-8') as stream:
+        stream.write('verified_public_basis=true\n')
+
+
 def main():
     cfg = coord.CoordinatorConfig.from_env()
     from_private = bool(os.environ.get('AIRCON_PRIVATE_USAGE_URL'))
@@ -46,6 +73,10 @@ def main():
     if from_private:
         from private_price_store import ReceivedBundle, request_private
         try:
+            if (price_cycle.cycle_month() == '2026-12'
+                    and request_private('/public-route', {}) == {'route': 'migration-hold'}):
+                verify_archived_month(cfg, os.environ.get('GITHUB_OUTPUT'))
+                return
             packet = request_private('/chain', {})
         except OSError:
             print('private service unavailable; retain verified local files')
