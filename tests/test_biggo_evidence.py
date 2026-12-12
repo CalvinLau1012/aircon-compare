@@ -19,27 +19,27 @@ def _entry(price='$2,500起'):
 
 def test_extract_price_keeps_cheapest_match_evidence():
     data = {'list': [
-        {'title': 'RA-10RF 窗口式冷氣機', 'price': 3000, 'nindex': 'hk_shop2'},
-        {'title': 'RA-10RF 窗口機 變頻', 'price': 2500, 'nindex': 'hk_shop1'},
-        {'title': 'RA-10RF 冷氣機', 'price': 100, 'nindex': 'us_bid_aliexpress'},
-        {'title': 'RA-10RF 遙控器', 'price': 50, 'nindex': 'hk_shop3'},
+        {'title': '全新 RA-10RF 窗口式冷氣機', 'price': 3000, 'nindex': 'hk_shop2'},
+        {'title': '全新 RA-10RF 窗口機 變頻', 'price': 2500, 'nindex': 'hk_shop1'},
+        {'title': '全新 RA-10RF 冷氣機', 'price': 100, 'nindex': 'us_bid_aliexpress'},
+        {'title': '全新 RA-10RF 遙控器', 'price': 50, 'nindex': 'hk_shop3'},
     ]}
     result = fetch_biggo._extract_price(data, 'RA-10RF')
     assert result['price'] == '$2,500-3,000'
     assert result['merchants'] == 2
-    assert result['matchedTitle'] == 'RA-10RF 窗口機 變頻'
+    assert result['matchedTitle'] == '全新 RA-10RF 窗口機 變頻'
     assert result['nindex'] == 'hk_shop1'
 
 
 def test_extract_price_rejects_attached_longer_model():
     data = {'list': [
-        {'title': 'RA-10RFX 窗口式冷氣機', 'price': 50, 'nindex': 'hk_shop'},
+        {'title': '全新 RA-10RFX 窗口式冷氣機', 'price': 50, 'nindex': 'hk_shop'},
     ]}
     assert fetch_biggo._extract_price(data, 'RA-10RF') is None
 
 
 def test_extract_price_evidence_fields_are_bounded():
-    long_title = 'RA-10RF ' + '窗' * 500 + '冷氣機'
+    long_title = '全新 RA-10RF ' + '窗' * 500 + '冷氣機'
     data = {'list': [{'title': long_title, 'price': 2500, 'nindex': 'hk_' + 'x' * 100}]}
     result = fetch_biggo._extract_price(data, 'RA-10RF')
     assert len(result['matchedTitle']) == 200
@@ -49,7 +49,7 @@ def test_extract_price_evidence_fields_are_bounded():
 
 
 def test_extract_price_evidence_keeps_model_for_long_prefix():
-    title = '商戶 ' * 100 + ' RA-10RF 窗口冷氣機'
+    title = '商戶 ' * 100 + ' 全新 RA-10RF 窗口冷氣機'
     assert title.index('RA-10RF') > 200
     data = {'list': [{'title': title, 'price': 2500, 'nindex': 'hk_shop'}]}
     result = fetch_biggo._extract_price(data, 'RA-10RF')
@@ -59,7 +59,7 @@ def test_extract_price_evidence_keeps_model_for_long_prefix():
 
 def test_extract_price_evidence_omitted_for_oversized_model():
     model = 'A' + 'B' * 210
-    data = {'list': [{'title': model + ' 窗口冷氣機', 'price': 2500,
+    data = {'list': [{'title': model + ' 全新窗口冷氣機', 'price': 2500,
                       'nindex': 'hk_shop'}]}
     result = fetch_biggo._extract_price(data, model)
     assert result is not None
@@ -108,7 +108,7 @@ def test_validate_stage_result_accepts_evidence_bearing_outcomes():
 
 
 def test_bad_quotes_are_neither_bargains_nor_clean_misses(monkeypatch):
-    good = {'title': 'RA-10RF 冷氣機', 'price': '2500', 'nindex': 'hk_shop'}
+    good = {'title': '全新 RA-10RF 冷氣機', 'price': '2500', 'nindex': 'hk_shop'}
     data = {'list': []}
     monkeypatch.setattr(fetch_biggo, '_api_search', lambda model, **kwargs: (data, True))
     monkeypatch.setattr(fetch_biggo, '_ACQUISITIONS', {})

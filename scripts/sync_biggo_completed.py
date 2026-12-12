@@ -387,9 +387,13 @@ def main(argv=None):
         print('❌ coordinator 未配置；零網絡、零寫入', file=sys.stderr)
         return finish(2, 'coordinator-not-configured')
     if from_private:
-        from private_price_store import ReceivedBundle, request_private
+        from private_price_store import ReceivedBundle, request_private, pending_packet
         try:
-            contents = ReceivedBundle(cfg, request_private('/completed', {}))
+            import price_cycle
+            packet = request_private('/completed', {})
+            if packet == pending_packet(price_cycle.cycle_month()):
+                return finish(0, 'remote-not-completed')
+            contents = ReceivedBundle(cfg, packet)
         except Exception as exc:
             return finish(2, 'private-export-unavailable', error=type(exc).__name__)
     else:

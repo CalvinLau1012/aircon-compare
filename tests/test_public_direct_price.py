@@ -6,6 +6,7 @@ import sqlite3
 import sys
 from pathlib import Path
 import urllib.error
+import urllib.parse
 
 import pytest
 
@@ -92,7 +93,7 @@ def test_public_provider_dispatch_is_metered_and_rechecks_private_priority(tmp_p
 
     assert search() == ({'products': [{'price': 3000}]}, True)
     assert search() == (None, False)
-    assert outbound == [fetch_biggo.AUTH_URL, *[fetch_biggo.API_URL.format(q='GWA2107BR')] * 2]
+    assert outbound == [fetch_biggo.AUTH_URL, *[fetch_biggo.API_URL.format(q=urllib.parse.quote('GWA2107BR 全新 冷氣機', safe=''))] * 2]
     from private_price_store import request_private
     assert request_private('/batch-status', dict(batch='123:1', token=1, search=2,
                                                  status='limited')) == {'status': 'recorded'}

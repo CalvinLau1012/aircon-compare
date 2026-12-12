@@ -72,10 +72,10 @@ def test_smoke_candidates_have_local_evidence_and_cross_brand():
 
 def test_extract_price_filters_non_hk_and_picks_range():
     data = {'list': [
-        {'title': 'RA-10RF 窗口式冷氣機', 'price': 2500, 'nindex': 'hk_shop'},
-        {'title': 'RA-10RF 窗口式冷氣機', 'price': 3000, 'nindex': 'hk_shop2'},
-        {'title': 'RA-10RF 冷氣機', 'price': 100, 'nindex': 'us_bid_aliexpress'},
-        {'title': 'RA-10RF 遙控器', 'price': 50, 'nindex': 'hk_shop3'},
+        {'title': '全新 RA-10RF 窗口式冷氣機', 'price': 2500, 'nindex': 'hk_shop'},
+        {'title': '全新 RA-10RF 窗口式冷氣機', 'price': 3000, 'nindex': 'hk_shop2'},
+        {'title': '全新 RA-10RF 冷氣機', 'price': 100, 'nindex': 'us_bid_aliexpress'},
+        {'title': '全新 RA-10RF 遙控器', 'price': 50, 'nindex': 'hk_shop3'},
     ]}
     r = fetch_biggo._extract_price(data, 'RA-10RF')
     assert r and r['price'] == '$2,500-3,000' and r['merchants'] == 2

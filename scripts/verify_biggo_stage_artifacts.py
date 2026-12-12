@@ -16,7 +16,6 @@
 """
 from __future__ import annotations
 
-import hashlib
 import argparse
 import json
 import os
@@ -79,40 +78,8 @@ def _summary(status):
 
 
 def _verified_received_files(repo, path):
-    receipt = _load_status(path)
-    if not receipt or receipt.get('schemaVersion') != 2 or receipt.get('mode') != 'sync-completed':
-        return False
-    if receipt.get('ok') is not True or receipt.get('postStateVerified') is not True:
-        return False
-    if receipt.get('reason') not in ('applied', 'already-applied'):
-        return False
-    # augment_sync_report adds run identity without rewriting the receiver's
-    # original content hash. Verify that envelope separately, then its body.
-    identity = ('sourceRunId', 'headSha', 'sourceEvent')
-    if any(k in receipt for k in identity):
-        if (not all(k in receipt for k in identity)
-                or str(receipt['sourceRunId']) != os.environ.get('GITHUB_RUN_ID')
-                or receipt['headSha'] != os.environ.get('GITHUB_SHA')
-                or receipt['sourceEvent'] != os.environ.get('GITHUB_EVENT_NAME')):
-            return False
-    body = {k: v for k, v in receipt.items()
-            if k not in ('receiptId', *identity)}
-    expected = 'sha256:' + hashlib.sha256(json.dumps(
-        body, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()
-    if receipt.get('receiptId') != expected:
-        return False
-    hashes = receipt.get('postFileHashes')
-    if not isinstance(hashes, dict) or set(hashes) != set(PATHS):
-        return False
-    try:
-        for name in PATHS:
-            with open(os.path.join(repo, name), 'rb') as stream:
-                actual = 'sha256:' + hashlib.sha256(stream.read()).hexdigest()
-            if hashes[name] != actual:
-                return False
-    except OSError:
-        return False
-    return True
+    from source_status import received_files_match
+    return received_files_match(repo, _load_status(path))
 
 
 def run_guard(repo, status_path, expect_clean=False, completed_sync=None):

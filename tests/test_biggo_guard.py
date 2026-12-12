@@ -141,37 +141,56 @@ def test_alert_blocked_stale_is_red(tmp_path):
     assert guard.run_alert(path) == 1
 
 
+def _post_fixture(tmp_path):
+    import hashlib
+    from biggo_canonical import sha256_json
+    digest = sha256_json({})
+    identity = dict(cycleId='2026-12-01:7/7', stage=7, bundleHash=digest, stageResultHash=digest)
+    meta = dict(last_applied_cycle=identity['cycleId'], price_batch_idx=7,
+                appliedBundleHash=digest, appliedSnapshotHash=digest)
+    files = {'biggo_prices.json': {}, 'prices_meta.json': meta,
+             'model_status.json': {}, 'model_blacklist.json': {'models': {}}}
+    hashes = {}
+    for name, value in files.items():
+        content = json.dumps(value).encode()
+        (tmp_path / name).write_bytes(content)
+        hashes[name] = 'sha256:' + hashlib.sha256(content).hexdigest()
+    post = {k: digest for k in files if k != 'prices_meta.json'}
+    return dict(schemaVersion=2, mode='sync-completed', ok=True, postStateVerified=True,
+                reason='applied', postFileHashes=hashes, newSnapshotHash=digest,
+                verifiedPost=dict(post, **identity, snapshotHash=digest), **identity)
+
+
 @pytest.mark.parametrize("skip_status", ["skip-receive-only", "skip-not-active"])
 def test_received_result_requires_exact_four_file_proof(tmp_path, monkeypatch, skip_status):
     import hashlib
     monkeypatch.setattr(guard, '_changed_paths', lambda repo: [' M biggo_prices.json'])
     status = _status(tmp_path, {'status': skip_status, 'alert': False,
                               'requests': {'token': 0, 'search': 0}})
-    hashes = {}
-    for name in guard.PATHS:
-        (tmp_path / name).write_text('{}')
-        hashes[name] = 'sha256:' + hashlib.sha256(b'{}').hexdigest()
-    receipt = {'schemaVersion': 2, 'mode': 'sync-completed', 'ok': True,
-               'postStateVerified': True, 'reason': 'applied', 'postFileHashes': hashes}
+    receipt = _post_fixture(tmp_path)
     path = tmp_path / 'receiver.json'
+    monkeypatch.setenv('GITHUB_RUN_ID','123')
+    monkeypatch.setenv('GITHUB_SHA', 'a' * 40)
+    monkeypatch.setenv('GITHUB_EVENT_NAME', 'schedule')
     def save():
         body = {k: v for k, v in receipt.items() if k != 'receiptId'}
         receipt['receiptId'] = 'sha256:' + hashlib.sha256(json.dumps(
             body, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
-        path.write_text(json.dumps(receipt))
+        path.write_text(json.dumps(dict(receipt, sourceRunId=123, headSha='a'*40, sourceEvent='schedule')))
     save()
     assert guard.run_guard(str(tmp_path), status, completed_sync=str(path)) == 0
     for name in guard.PATHS:
+        original = (tmp_path / name).read_bytes()
         (tmp_path / name).write_text('{"changed":true}')
         assert guard.run_guard(str(tmp_path), status, completed_sync=str(path)) == 1
-        (tmp_path / name).write_text('{}')
+        (tmp_path / name).write_bytes(original)
     receipt['postStateVerified'] = False
     save()
     assert guard.run_guard(str(tmp_path), status, completed_sync=str(path)) == 1
     receipt['postStateVerified'] = True
     save()
     receipt['receiptId'] = 'sha256:tampered'
-    path.write_text(json.dumps(receipt))
+    path.write_text(json.dumps(dict(receipt, sourceRunId=123, headSha='a'*40, sourceEvent='schedule')))
     assert guard.run_guard(str(tmp_path), status, completed_sync=str(path)) == 1
     assert guard.run_guard(str(tmp_path), status) == 1
 
@@ -180,14 +199,8 @@ def test_receiver_identity_envelope_preserves_original_hash(tmp_path, monkeypatc
     import hashlib
     from sync_biggo_completed import _write_report
     import augment_sync_report
-    hashes = {}
-    for name in guard.PATHS:
-        (tmp_path / name).write_bytes(b'{}')
-        hashes[name] = 'sha256:' + hashlib.sha256(b'{}').hexdigest()
     p = tmp_path / 'receipt.json'
-    _write_report(str(p), {'schemaVersion': 2, 'mode': 'sync-completed',
-        'ok': True, 'postStateVerified': True, 'reason': 'already-applied',
-        'postFileHashes': hashes})
+    _write_report(str(p), dict(_post_fixture(tmp_path), reason='already-applied'))
     assert augment_sync_report.main(['--report', str(p), '--run-id', '123',
         '--head', 'a' * 40, '--event', 'workflow_dispatch']) == 0
     monkeypatch.setenv('GITHUB_RUN_ID', '123')
@@ -196,3 +209,44 @@ def test_receiver_identity_envelope_preserves_original_hash(tmp_path, monkeypatc
     assert guard._verified_received_files(str(tmp_path), str(p))
     monkeypatch.setenv('GITHUB_RUN_ID', '124')
     assert not guard._verified_received_files(str(tmp_path), str(p))
+
+
+@pytest.mark.parametrize('case', [
+    'valid', 'wrong-run', 'wrong-price', 'wrong-bundle', 'missing-post',
+    'missing-identity', 'different-hash', 'missing-report', 'failed-receipt', 'wrong-inner',
+])
+def test_receive_only_health_and_guard_agree(tmp_path, monkeypatch, case):
+    from sync_biggo_completed import _write_report
+    import source_status
+    monkeypatch.setattr(source_status, 'BASE', str(tmp_path))
+    monkeypatch.setenv('GITHUB_RUN_ID', '123')
+    monkeypatch.setenv('GITHUB_SHA', 'a'*40)
+    monkeypatch.setenv('GITHUB_EVENT_NAME', 'schedule')
+    doc = _post_fixture(tmp_path)
+    snap = doc['newSnapshotHash']
+    if case == 'missing-post':
+        del doc['verifiedPost']
+    if case == 'wrong-price':
+        doc['verifiedPost']['biggo_prices.json'] = 'sha256:' + '0'*64
+    if case == 'wrong-bundle':
+        doc['bundleHash'] = 'sha256:' + '0'*64
+    if case == 'wrong-inner':
+        doc['verifiedPost']['stageResultHash'] = 'sha256:' + '0'*64
+    if case == 'failed-receipt':
+        doc.update(ok=False, reason='already-applied')
+    path = tmp_path/'report.json'
+    _write_report(str(path), doc)
+    if case != 'missing-identity':
+        doc.update(sourceRunId=124 if case=='wrong-run' else 123, headSha='a'*40, sourceEvent='schedule')
+    if case == 'different-hash':
+        doc.update(receiptId='sha256:' + '0'*64)
+    if case == 'missing-report':
+        doc=None
+    path.write_text(json.dumps(doc))
+    assert guard._verified_received_files(str(tmp_path), str(path)) == (case == 'valid')
+    for stage in ('skip-receive-only', 'skip-not-active', 'skipped-no-provider'):
+        state = source_status.build_status(
+            prices_meta=json.loads((tmp_path/'prices_meta.json').read_text()),
+            biggo_status={'status':stage}, completed_sync=doc, biggo_snapshot_hash=snap,
+            require_bound_sync=True)['biggo']
+        assert state['status'] == ('ok' if case=='valid' else 'degraded')

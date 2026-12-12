@@ -149,7 +149,7 @@ def test_source_pin_survives_data_child_commit_and_rejects_code_drift(tmp_path):
         raise AssertionError('image drift must fail')
 
 
-def test_receive_only_status_is_legal_source_status_idle(tmp_path):
+def test_receive_only_requires_evidence_for_success(tmp_path):
     import source_status
     snap = {'A': {'price': '$1起'}}
     from biggo_canonical import sha256_json
@@ -161,5 +161,5 @@ def test_receive_only_status_is_legal_source_status_idle(tmp_path):
                      'appliedSnapshotHash': h, 'appliedBundleHash': 'sha256:' + 'b' * 64},
         biggo_status={'status': 'skip-receive-only', 'at': '2026-10-22T00:00:00Z'},
         biggo_snapshot_hash=h)
-    assert status['biggo']['status'] == 'ok'
-    assert status['biggo']['safeReason'] == 'no-fetch-needed'
+    assert status['biggo']['status'] == 'degraded'
+    assert status['biggo']['safeReason'] == 'receipt-missing'

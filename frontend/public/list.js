@@ -56,6 +56,11 @@ function renderList(){
   list.innerHTML=vis.map((m)=>{
     const id=m.brand+'|'+m.model;
     const on=selected.has(id);
+    const amounts = m.quoteAmounts || [];
+    const offers = amounts.length > 1
+      ? '<details class="unit-offers"><summary><span>全新整機報價</span> (' + amounts.length +
+        ')</summary>' + amounts.map(n => '<div>HK$' + esc(n.toLocaleString('en-US')) + '</div>').join('') + '</details>'
+      : '';
     const priceHtml = m.price
       ? `<a class="plink" href="${gsearch(m)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(m.price)} 🔍</a>`
       : `<a class="plink" href="${gsearch(m)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔍 搜價</a>`;
@@ -71,6 +76,7 @@ function renderList(){
       <span class="info">
         <span class="name">${esc(m.brand)} ${esc(m.model)}</span><br>
         <span class="tag">${mountTxt}${modeTxt}${esc(m.hp||'?匹')} · ${esc(m.btu)} BTU · ${esc(m.type)} · ${energyTxt} ${remoteTxt}${statusTxt}${extra}· ${priceHtml}</span>
+        ${offers}
       </span>
       <span class="badge">${wifiBadge} ${energyTxt}</span>
     </label>`;

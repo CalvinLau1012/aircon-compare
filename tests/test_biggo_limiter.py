@@ -31,14 +31,14 @@ class _Resp:
 
 def _payload(model):
     return json.dumps({'list': [{
-        'title': f'窗口機 {model} 變頻冷氣',
+        'title': f'全新窗口機 {model} 變頻冷氣',
         'price': '1200', 'nindex': 'hk_shop'}]}).encode('utf-8')
 
 
 def _fake_urlopen(counter):
     def urlopen(req, timeout=None):
         url = getattr(req, 'full_url', str(req))
-        model = urllib.parse.unquote(url.split('/search/', 1)[1].split('/product', 1)[0])
+        model = urllib.parse.unquote(url.split('/search/', 1)[1].split('/product', 1)[0]).removesuffix(' 全新 冷氣機')
         counter.append(model)
         return _Resp(_payload(model))
     return urlopen
