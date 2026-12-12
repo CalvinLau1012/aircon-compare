@@ -284,3 +284,7 @@ footer .ai{display:inline-block; margin-top:16px; padding:6px 14px;
   .hero{background:var(--primary); padding:30px;}
   a{color:inherit; text-decoration:none;}
 }
+
+.unit-offers{margin-block:.45rem;font-size:1rem;line-height:1.55;font-variant-numeric:tabular-nums}
+.unit-offers summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.unit-offers div{padding:.2rem .5rem;border-inline-start:2px solid currentColor}

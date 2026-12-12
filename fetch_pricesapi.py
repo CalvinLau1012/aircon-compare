@@ -25,7 +25,7 @@ import urllib.request
 from crawl_utils import BOT_UA as UA, load_json, norm_model, load_models, save_json
 import batch_utils
 import model_lifecycle
-from price_utils import currency_code, format_price_range, is_ac_title, norm_title, num_price as _num_price
+from price_utils import currency_code, format_price_range, new_unit, unit_search_query, norm_title, num_price as _num_price
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT_PATH = os.path.join(BASE, 'pricesapi_prices.json')
@@ -135,7 +135,9 @@ def extract_prices(data, model):
     """
     if not isinstance(data, dict):
         return None
-    products = (data.get('data') or {}).get('products') or []
+    if not isinstance(data.get('data'), dict):
+        return None
+    products = data['data'].get('products') or []
     if not isinstance(products, list):
         return None
     nm = norm_model(model)
@@ -145,27 +147,29 @@ def extract_prices(data, model):
     prices = []
     seen = set()
     urls = []
+    titles = []
     for cand in products:
         if not isinstance(cand, dict):
             continue
-        title = (cand.get('title') or '').strip()
+        title = cand['title'].strip() if isinstance(cand.get('title'), str) else ''
         # 型號精確匹配 + 冷氣關鍵字 + 配件排除（共用 price_utils 規則）
-        if not is_ac_title(title, nm):
+        if not new_unit(title, nm, cand):
             continue
         cand_currency = currency_code(cand.get('currency'))
-        source = (cand.get('source') or '').strip()
+        source = cand['source'].strip() if isinstance(cand.get('source'), str) else ''
         offers = cand.get('offers') or []
         if not isinstance(offers, list):
             offers = []
 
-        before = len(prices)
-        # 有 offers[] 就用 offers；degraded / offers 全部唔啱時，先用 candidate headline price 頂住
+        # Never fall back to a headline when individual offers were rejected.
         for off in offers:
             if not isinstance(off, dict):
                 continue
+            if not new_unit(off.get('title', title), nm, off):
+                continue
             p = _num_price(off.get('price'))
             cur = currency_code(off.get('currency')) or cand_currency
-            seller = (off.get('seller') or '').strip()
+            seller = off['seller'].strip() if isinstance(off.get('seller'), str) else ''
             if p is None or cur != 'HKD' or not seller:
                 continue
             key = (seller, p, norm_title(title))
@@ -173,14 +177,16 @@ def extract_prices(data, model):
                 continue
             seen.add(key)
             prices.append(p)
+            titles.append(off.get("title", title))
             urls.append(off.get('url') or '')
-        if len(prices) == before:
+        if not offers and not cand.get('offers'):
             p = _num_price(cand.get('price'))
             if p is not None and cand_currency == 'HKD' and source:
                 key = (source, p, norm_title(title))
                 if key not in seen:
                     seen.add(key)
                     prices.append(p)
+                    titles.append(title)
 
     if not prices:
         return False
@@ -190,9 +196,11 @@ def extract_prices(data, model):
     return {
         'price': format_price_range(prices),
         'merchants': len(prices),
+        'quotes': [{'amount': p, 'matchedTitle': t} for p, t in sorted(zip(prices, titles))],
         'url': url,
         'updated': time.strftime('%Y-%m-%d'),
         'source': 'PricesAPI',
+        'matchedTitle': titles[prices.index(min(prices))],
     }
 
 
@@ -205,7 +213,7 @@ def fetch_pricesapi_price(model, api_key=None):
     nm = norm_model(model)
     if len(nm) < 4:
         return False
-    data = _get(model, key)
+    data = _get(unit_search_query(model), key)
     if data is None:
         return None
     return extract_prices(data, model)

@@ -71,7 +71,7 @@ def main():
             raise ValueError('coordinator not configured')
         cfg = coord.CoordinatorConfig('private/export', '')
     if from_private:
-        from private_price_store import ReceivedBundle, request_private
+        from private_price_store import ReceivedBundle, request_private, pending_packet
         try:
             if (price_cycle.cycle_month() == '2026-12'
                     and request_private('/public-route', {}) == {'route': 'migration-hold'}):
@@ -80,6 +80,9 @@ def main():
             packet = request_private('/chain', {})
         except OSError:
             print('private service unavailable; retain verified local files')
+            return
+        if packet == pending_packet(price_cycle.cycle_month()):
+            print('awaiting first completed stage; no changes')
             return
         contents = ReceivedBundle(cfg, packet)
         if not contents.anchor:

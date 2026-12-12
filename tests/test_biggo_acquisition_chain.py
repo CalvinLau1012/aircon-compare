@@ -105,7 +105,7 @@ def write_local(root, bundle):
 
 
 def test_collector_records_only_validated_provider_results(monkeypatch):
-    payload = {'list': [{'title': 'HITACHI RA-10RF window air conditioner',
+    payload = {'list': [{'title': '全新 HITACHI RA-10RF window air conditioner',
                          'price': '2500', 'nindex': 'hk_shop'}]}
     monkeypatch.setattr(fetch_biggo, '_api_search',
                         lambda model, **kw: (payload, True))
@@ -355,7 +355,7 @@ def test_stage_result_builder_emits_block_and_binds_snapshot():
 def test_provider_envelope_contract_rejects_invalid_no_price(monkeypatch):
     fetch_biggo.reset_acquisitions()
     valid = [({'list': []}, True, True),
-             ({'list': [{'title': 'HITACHI RA-10RF air conditioner',
+             ({'list': [{'title': '全新 HITACHI RA-10RF air conditioner',
                          'price': '2500', 'nindex': 'hk_shop'}]}, True, True),
              ({'error': 'upstream failure'}, True, False),
              ({}, True, False),

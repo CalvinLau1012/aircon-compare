@@ -77,6 +77,163 @@ def norm_title(s):
     return re.sub(r'[^A-Z0-9]', '', text)
 
 
+# Whole-unit offers only. Keep combined indoor/outdoor sets and series names.
+NON_UNIT = re.compile(
+    r'隔[塵尘]網|隔尘网|滤网|二手|翻新機|陳列品|展示品|'
+    r'\b(?:used|pre[- ]?owned|second[- ]?hand|refurbished)\b|'
+    r'(?:淨售|只售|單售|單賣|淨賣|只賣|只限|淨)(?:室[內内外]機|[前後]機)|'
+    r'(?:室[內内外]機|[前後]機)\s*(?:單售|單賣|一部|only)|'
+    r'\b(?:indoor|outdoor)\s+unit\s+only\b', re.I)
+
+
+def excluded_offer(title):
+    t = unicodedata.normalize('NFKC', title)
+    if NON_UNIT.search(t):
+        return True
+    if re.search(r'室[內内外]機系列', t):
+        return False
+    indoor = re.search(r'前機|室[內内]機', t)
+    outdoor = re.search(r'後機|室外機', t)
+    return bool(indoor) != bool(outdoor)
+
+
+# Six-digit display contract. Larger values require manual verification.
+MAX_QUOTE = 999_999
+
+
+def snapshot_amount(value):
+    """Return the lower bound only for a positive, ordered HKD range."""
+    if not isinstance(value, str):
+        return None
+    number = r'(?:[0-9]{1,3},[0-9]{3}|[0-9]{1,6})'
+    match = re.fullmatch(rf'\$?({number})(?:-({number}))?起?', value.strip())
+    if not match:
+        return None
+    lo, hi = (int((part or match[1]).replace(',', '')) for part in match.groups())
+    return lo if 0 < lo <= hi <= MAX_QUOTE else None
+
+
+NEW = re.compile(r'全新|原封未開|未開封|(?<![a-z])brand[ -]?new(?![a-z])|(?<![a-z])new(?![a-z]|[ -]*(?:model|series|design|version|style|generation|territories|york))', re.I)
+UNIT = re.compile(r'冷氣機|窗口機|分體機|空調機?|air[ -]?conditioner\b', re.I)
+UNSUITABLE = re.compile(
+    r'二手|中古|翻新|翻修|陳列|展示|樣[品機]|開箱|已拆|已開封|開封品|二手機|二手貨|九成新|自用|拆封品|拆機|舊機|曾用|使用過|用過|'
+    r'近新|成半?新|[0-9一二三四五六七八九]成|使用痕|少用|用咗|用左|曾使用|已使用|自取拆卸|拆自|拆下|'
+    r'外殼|外壳|內膽|底盤|底座|葉片|出風板|風輪|風機馬達|電子板|控制板|控制器|面板|感應器|'
+    r'隔塵|隔尘|濾芯|滤芯|網罩|防水套|排風管|排氣管|窗封|清潔|洗機|安裝券|優惠券|現金券|禮券|'
+    r'(?:淨|只|單|僅|代|專業)安裝|安裝(?:工資|報價|套餐)|維護|上門檢查|零件機|故障機|壞機|'
+    r'(?<![a-z])(?:casing|housing|shell|blower|blade|voucher|coupon|controller|board|worn|unboxed|as[ -]new)(?![a-z])|'
+    r'近乎|近全新|幾乎|接近|如新|如全新|非全新|不是|並非|[一二三四五六七八九1-9]成新|'
+    r'(?<!\d)[1-9]\d?(?:\.\d+)?\s*%\s*(?:全?新|(?:brand[ -]?)?new)|全新款|全新型|全新系列|全新設計|'
+    r'零件|配件|零配|零售部件|翻新品|原裝拆|後備零件|安裝服務|冷氣清潔|清潔劑|清潔套|替換|代用|適用|拆售|散賣|淨售|單售|單賣|只售|淨內機|淨外機|(?<!室)[內外]機|主板|電路板|壓縮機|風扇|摩打|馬達|扇葉|搖控|遙控|安裝費|訂金|按金|月租|收購|'
+    r'淨機殼|機殼|機架|窗架|風隔|風葉|出風口|接水盤|接水盆|電容|感溫器|室內機或室外機|前機或後機|不含|不包(?:室|前機|後機)|'
+    r'(?<![a-z])(?:like[ -]?new|almost|nearly|not|used|preowned|refurb\w*|renewed|exhibition|demo|display|'
+    r'open[ -]?box|second[ -]?hand|replacement|for parts|spares?|reconditioned|compressor|pcb|fan|motor|thermostat|capacitor|deposit|rental)(?![a-z])', re.I)
+
+
+def unit_search_query(model):
+    # Positive search terms only. Model identity and acquisition keys stay unchanged.
+    return f'{model.strip()} 全新 冷氣機'
+
+
+# Normalize descriptions for exclusions. Never normalize away model boundaries.
+_DESCRIPTION_MAP = str.maketrans({
+    '遥':'遙', '摇':'搖', '机':'機', '气':'氣', '调':'調', '内':'內', '单':'單',
+    '网':'網', '尘':'塵', '滤':'濾', '电':'電', '压':'壓', '风':'風', '卖':'賣',
+    '净':'淨', '后':'後', '仅':'僅', '旧':'舊', '换':'換', '装':'裝', '开':'開',
+    '过':'過', '陈':'陳', '样':'樣', '维':'維', '护':'護', '适':'適', '体':'體',
+    '壳':'殼', '轮':'輪', '预':'預', '订':'訂', '发':'發', '撑':'撐',
+    '盘':'盤', '标':'標', '连':'連', '费':'費', '门':'門', '洁':'潔', '线':'線',
+})
+_CJK_GAP = re.compile(r'(?<=[\u3400-\u9fff0-9])[\s·.\-_/\u200b-\u200d]+(?=[\u3400-\u9fff])')
+_BUNDLED = re.compile(
+    r'(?:附送?|連同|連|隨機附|配備|含|包)(?:原裝|無線)?[遙搖]控器?(?![套殼架])|'
+    r'\b(?:with|includes?|including)\s+(?:(?:a|free|original|standard|wireless)\s+)*'
+    r'(?:remote(?:\s+control)?|installation)\b(?!\s+(?:only|kit|fee|case|service|voucher))', re.I)
+_EXCLUDE_MORE = re.compile(
+    r'2手|貳手|已用|已安裝|裝過|用開|使用中|曾裝|再生機|示範機|試用機|試過|拆屋|'
+    r'只剩|只賣|只供|只限包裝|包裝盒|空盒|紙箱|安裝人工|安裝工料|安裝服務|'
+    r'安裝支撐|支撐架|底架|冷凝器|蒸發器|散熱器|滾筒|接水碟|背板|'
+    r'(?:前機|後機|室[內外]機)(?:單獨|獨立出售|二選一)|'
+    r'\b(?:condenser|evaporator|empty box|packaging only|pre[ -]owned|previously installed)\b', re.I)
+
+
+def _facts_compatible(row):
+    """Missing flags are allowed only because we also require an explicit new-unit title."""
+    if not isinstance(row, dict):
+        return False
+    for key, value in row.items():
+        name = str(key).replace('_', '').replace('-', '').casefold()
+        token = str(value).strip().casefold()
+        if name in ('condition', 'itemcondition', 'productcondition') and token not in (
+                'new', 'brand new', 'brand-new', '全新', '全新行貨', '全新行货',
+                'newcondition', 'https://schema.org/newcondition'):
+            return False
+        if name in ('used', 'isused', 'refurbished', 'isrefurbished', 'secondhand',
+                    'issecondhand', 'preowned', 'ispreowned') and token not in ('false', '0', 'no'):
+            return False
+        if name in ('isnew', 'isbrandnew') and token not in ('true', '1', 'yes'):
+            return False
+        if name in ('currency', 'currencycode', 'pricecurrency') and token not in ('hkd', 'hk$', '港幣', '港币'):
+            return False
+    return True
+
+
+def new_unit(title, model, row):
+    """Only an explicit condition for a single, identifiable appliance qualifies."""
+    if not isinstance(title, str) or not _facts_compatible(row):
+        return False
+    t = unicodedata.normalize('NFKC', title).strip()
+    description = _CJK_GAP.sub('', t.translate(_DESCRIPTION_MAP))
+    if not NEW.search(description) or not UNIT.search(description) or t.endswith('...'):
+        return False
+    # Only remove a positively bundled extra. A standalone remote/installation
+    # (or other disqualifying language anywhere in the title) remains excluded.
+    remaining = _BUNDLED.sub(' ', description)
+    if (UNSUITABLE.search(remaining) or _EXCLUDE_MORE.search(remaining)
+            or not is_ac_title(remaining, model)):
+        return False
+    sides = set(re.findall(r'\b(indoor|outdoor)[\s_-]+unit\b', description.lower()))
+    if len(sides) == 1 or re.search(r'\b(?:indoor|outdoor)[\s_-]+unit[\s_-]+only\b', description, re.I):
+        return False
+    span = _find_model_span(t, model)
+    if span is None:
+        return False
+    start, end, text = span
+    rest = text[:start] + ' ' + text[end:]
+    rest = re.sub(r'(?<![A-Z0-9])(?:R32|R410A|\d+(?:\.\d+)?(?:BTU|HP|KW|HZ|V))(?![A-Z0-9])', '', rest)
+    return not re.search(r'[A-Z][-_.]?\d|\d[-_.]?[A-Z]|/\s*\d{3,}', rest)
+
+
+def verified_amounts(row, model):
+    """Recheck each offer independently. Never infer prices between endpoints."""
+    if not _facts_compatible(row) or not isinstance(row.get('quotes'), list):
+        return []
+    amounts = []
+    for offer in row['quotes']:
+        if not isinstance(offer, dict) or not new_unit(offer.get('matchedTitle'), model, offer):
+            continue
+        if 'nindex' in offer and not re.fullmatch(r'hk_\S+', str(offer['nindex'])):
+            continue
+        amount = num_price(offer.get('amount'))
+        if amount is not None:
+            amounts.append(amount)
+    return sorted(amounts)
+
+
+def verified_price(row, model):
+    if isinstance(row, dict) and 'quotes' in row:
+        return format_price_range(verified_amounts(row, model)) or None
+    if not isinstance(row, dict) or not new_unit(row.get('matchedTitle'), model, row):
+        return None
+    if 'nindex' in row and not re.fullmatch(r'hk_\S+', str(row['nindex'])):
+        return None
+    amount = snapshot_amount(row.get('price'))
+    if amount is None:
+        return None
+    # A legacy range only documents its cheapest offer.
+    return f'${amount:,}起' if '-' in row['price'] else row['price']
+
+
 def num_price(p):
     """價錢轉 int；非數值/非正數回 None"""
     if isinstance(p, bool):
@@ -85,7 +242,7 @@ def num_price(p):
         v = int(round(float(p)))
     except (TypeError, ValueError, OverflowError):
         return None
-    return v if v > 0 else None
+    return v if 0 < v <= MAX_QUOTE else None
 
 
 def currency_code(v):
@@ -165,6 +322,6 @@ def is_ac_title(title, model_norm):
     t = (title or '').strip()
     if not t or not AC_RE.search(t):
         return False
-    if ACC_RE.search(t) or ACC_EXTRA_RE.search(t):
+    if ACC_RE.search(t) or ACC_EXTRA_RE.search(t) or excluded_offer(t):
         return False
     return model_in_title(t, model_norm)

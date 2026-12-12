@@ -18,6 +18,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 
 from models_data import MODELS, VERSION
 import report_common
+from price_utils import snapshot_amount, verified_amounts, verified_price, num_price
 import frontend_assets
 from crawl_utils import (canonical_model_key, load_registrations, ENERGY_LEVELS,
                          load_energy_distributions, reviewed_gree_specs)
@@ -163,7 +164,9 @@ def apply_official(m):
         m['btu'] = of['btu']
     if of.get('price') and str(of.get('price')).startswith('HK$'):
         try:
-            v = float(str(of['price'])[3:].replace(',', ''))
+            v = num_price(str(of['price'])[3:].replace(',', ''))
+            if v is None:
+                raise ValueError('invalid official price')
             m['price'] = f"${v:,.0f}"
             m['price_official'] = True
         except ValueError:
@@ -400,7 +403,7 @@ def assign_status(item, blacklist):
         item['status'] = '停售'
     elif item.get('price_official'):
         item['status'] = '官方價'
-    elif item.get('price'):
+    elif snapshot_amount(item.get('price')) is not None:
         item['status'] = '有價'
     else:
         item['status'] = '無價'
@@ -421,8 +424,9 @@ def best_price(model, *sources):
         return None
     for src in (biggo, pricesapi, gemini, prices):
         v = (src or {}).get(model) or {}
-        if v.get('price'):
-            return v['price']
+        price = verified_price(v, model)
+        if price:
+            return price
     return None
 
 
@@ -561,20 +565,20 @@ def load_emsd_models():
             'wifi': wifi, 'remote': remote, 'price': price, 'pid': pid,
             'kwh': r[5], 'cspf': r[7], 'kw': r[6], 'gas': r[8],
             'noise': '', 'size': size, 'weight': weight, 'warranty': warranty,
-            'note': 'EMSD 官方登記 · Price 實價', 'ref': r[2], 'provider': r[13],
+            'note': 'EMSD 官方登記 · 參考價' if price else 'EMSD 官方登記', 'ref': r[2], 'provider': r[13],
         }
         # 官網核實數據覆蓋
         apply_official(item)
+        item.update(price=price, price_official=False)
         reviewed = reviewed_gree_specs(r[0], model, r[2])
         if reviewed:
             item.update(reviewed['sourceEvidence']['fields'])
             item['remote'] = '✅'
             item['specSource'] = reviewed['sourceEvidence']['url']
-        if item.get('price_official'):
-            item['note'] = 'EMSD 官方登記 · 官網價'
+        item['quoteAmounts'] = verified_amounts(biggo.get(model), model)
         assign_status(item, blacklist)
         out.append(item)
-    priced = sum(1 for m in out if m['price'])
+    priced = sum(1 for m in out if snapshot_amount(m.get('price')) is not None)
     sized = sum(1 for m in out if m['size'])
     print(f'EMSD 型號 {len(out)} 個 · {priced} 個有價 · {sized} 個有尺寸')
     return out
@@ -623,6 +627,11 @@ def build_html():
         bp = best_price(m['model'], biggo, gemini, prices)
         if bp:
             m['price'] = bp
+            m['price_official'] = False
+        else:
+            m['price_official'] = False
+            m['price'] = None
+        m['quoteAmounts'] = verified_amounts(biggo.get(m['model']), m['model'])
         assign_status(m, blacklist)
 
     models_json = script_safe_json(MODELS)

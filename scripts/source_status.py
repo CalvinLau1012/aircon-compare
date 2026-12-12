@@ -178,6 +178,62 @@ def _baseline_info(prices_meta):
             'source': source if isinstance(source, dict) else {}}
 
 
+def bound_sync_report(report):
+    """Validate the current Actions run and the receiver's original body separately."""
+    if not isinstance(report, dict) or report.get('schemaVersion') != 2 or report.get('mode') != 'sync-completed':
+        return False
+    run_id = report.get('sourceRunId')
+    head = os.environ.get('GITHUB_SHA', '')
+    event = os.environ.get('GITHUB_EVENT_NAME')
+    if (type(run_id) is not int or run_id <= 0 or str(run_id) != os.environ.get('GITHUB_RUN_ID')
+            or not re.fullmatch('[0-9a-f]{40}', head) or report.get('headSha') != head
+            or event not in ('schedule', 'workflow_dispatch') or report.get('sourceEvent') != event):
+        return False
+    body = {k: v for k, v in report.items()
+            if k not in ('receiptId', 'sourceRunId', 'headSha', 'sourceEvent')}
+    digest = hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    return report.get('receiptId') == 'sha256:' + digest
+
+
+def received_files_match(repo, report):
+    """Only accept a run-bound receipt for these exact four post-images."""
+    if (not bound_sync_report(report) or report.get('ok') is not True
+            or report.get('postStateVerified') is not True
+            or report.get('reason') not in ('applied', 'already-applied')):
+        return False
+    hashes = report.get('postFileHashes')
+    if not isinstance(hashes, dict) or set(hashes) != {
+            'biggo_prices.json', 'prices_meta.json', 'model_status.json', 'model_blacklist.json'}:
+        return False
+    try:
+        for name, expected in hashes.items():
+            path = os.path.join(repo, name)
+            if os.path.islink(path) or not os.path.isfile(path):
+                return False
+            with open(path, 'rb') as stream:
+                if expected != 'sha256:' + hashlib.sha256(stream.read()).hexdigest():
+                    return False
+    except OSError:
+        return False
+    # A self-consistent byte digest alone does not prove that the captured
+    # receipt describes the current cycle or its canonical JSON snapshots.
+    import sync_biggo_completed as sync
+    try:
+        actual = sync._local_post(repo)
+        meta = _load_json(os.path.join(repo, 'prices_meta.json'))
+        verified = _verified_receiver(report, prices_meta=meta,
+                                      actual_snapshot=actual['biggo_prices.json'])
+    except (sync.SyncError, ValueError, OSError, TypeError):
+        return False
+    return (isinstance(meta, dict) and verified is not None
+            and type(report.get('stage')) is int and 1 <= report['stage'] <= 7
+            and isinstance(report.get('cycleId'), str) and bool(report['cycleId'])
+            and _is_sha(report.get('bundleHash')) and _is_sha(report.get('stageResultHash'))
+            and all(verified.get(k) == report[k] for k in ('cycleId', 'stage', 'bundleHash', 'stageResultHash'))
+            and all(verified.get(k) == value for k, value in actual.items())
+            and report.get('newSnapshotHash') == verified.get('snapshotHash') == actual['biggo_prices.json'])
+
+
 def _verified_receiver(report, *, baseline=None, actual_snapshot=None,
                        prices_meta=None):
     """Return verified post facts only for a matching current receiver report."""
@@ -438,7 +494,7 @@ def _recovery_unknown_receiver(receiver):
 def build_status(*, metadata=None, emsd_receipt=None, prices_meta=None,
                  biggo_status=None, official_status=None, deployment_receipt=None,
                  biggo_snapshot_hash=None, completed_sync=None, now=None,
-                 prior_metadata=None, history_repo=None, history_limit=32):
+                 prior_metadata=None, history_repo=None, history_limit=32, require_bound_sync=False):
     """Build a sanitised receipt from local facts.  Pure and side-effect free."""
     metadata = metadata if isinstance(metadata, dict) else {}
     receipt = emsd_receipt if isinstance(emsd_receipt, dict) else {}
@@ -484,10 +540,9 @@ def build_status(*, metadata=None, emsd_receipt=None, prices_meta=None,
         bstatus_ui, breason = ('pending' if prices_meta.get('price_batch_start')
                                else 'unknown', 'no-fetch-needed')
     elif bstatus == 'skip-receive-only':
-        # Explicit receive-only is a legal, zero-provider idle state.  A
-        # verified price receipt still governs freshness; without one the
-        # source-status/health layers fail closed via the missing receipt.
-        bstatus_ui, breason = 'ok', 'no-fetch-needed'
+        # A legal provider skip proves nothing about receipt validity.
+        bstatus_ui, breason = 'degraded', ('receipt-missing' if completed_sync is None
+                                           else 'completed-sync-invalid')
     elif bstatus in ('needs-review', 'blocked-incomplete', 'blocked-needs-review',
                      'blocked-stale', 'blocked-quota-window-unsupported',
                      'blocked-diagnostic-pending'):
@@ -508,11 +563,21 @@ def build_status(*, metadata=None, emsd_receipt=None, prices_meta=None,
     # provider stage itself is inactive/skipped.  Snapshot bytes are preserved.
     completed_now = bstatus in ('completed', 'completed-idempotent-applied',
                                 'completed-recovered')
+    # A public reader must verify even with a clean git tree. A provider
+    # completed later in this job has its own independent local post-image.
+    check_public = (bstatus == 'skip-receive-only' or
+                    (bstatus in ('skip-not-active', 'skipped-no-provider')
+                     and (require_bound_sync or (isinstance(completed_sync, dict)
+                          and any(k in completed_sync for k in ('sourceRunId', 'headSha', 'sourceEvent'))))))
+    invalid_public = check_public and (
+        not bound_sync_report(completed_sync) or
+        (completed_sync.get('ok') is True and not received_files_match(BASE, completed_sync)))
     sync_reason = None
     if isinstance(completed_sync, dict) and completed_sync.get('ok') is not True:
         sync_reason = str(completed_sync.get('reason') or (completed_sync.get('plan') or {}).get('reason') or 'unknown')
         if sync_reason == 'already-applied':
-            pass
+            if check_public:
+                bstatus_ui, breason = 'degraded', 'receipt-invalid'
         elif sync_reason == 'remote-not-completed':
             # The pre-provider receive may see an idle/remote-not-completed
             # state; a successful provider stage later in the same run is newer
@@ -522,7 +587,7 @@ def build_status(*, metadata=None, emsd_receipt=None, prices_meta=None,
         elif sync_reason in ('missing-local-history', 'missing-intermediate-stage',
                              'cycle-mismatch', 'local-stage-invalid', 'stage-not-ahead'):
             bstatus_ui, breason = 'degraded', 'completed-sync-missing-history'
-        elif sync_reason in ('coordinator-not-configured', 'coordinator-read-error',
+        elif sync_reason in ('private-export-unavailable', 'coordinator-not-configured', 'coordinator-read-error',
                              'remote-state-missing', 'bundle-import-error',
                              'repair-invalid'):
             bstatus_ui, breason = 'degraded', 'completed-sync-unavailable'
@@ -559,7 +624,9 @@ def build_status(*, metadata=None, emsd_receipt=None, prices_meta=None,
                     and completed_sync.get('ok') is not True
                     and not (completed_now and sync_reason in
                              ('remote-not-completed', 'already-applied')))
-    base_failure = (bstatus_ui == 'blocked' or biggo.get('alert') is True
+    if invalid_public and bstatus_ui != 'blocked':
+        bstatus_ui, breason = 'degraded', ('receipt-missing' if completed_sync is None else 'receipt-invalid')
+    base_failure = (invalid_public or bstatus_ui == 'blocked' or biggo.get('alert') is True
                     or bstatus in failure_statuses or sync_failure)
     receiver = None
     receipt_invalid = False
@@ -571,7 +638,7 @@ def build_status(*, metadata=None, emsd_receipt=None, prices_meta=None,
             receiver = _verified_receiver(
                 completed_sync, baseline=baseline_arg,
                 actual_snapshot=actual_snapshot, prices_meta=prices_meta)
-            if receiver is None and isinstance(biggo.get('localReceiver'), dict):
+            if receiver is None and not check_public and isinstance(biggo.get('localReceiver'), dict):
                 receiver = _verified_receiver(
                     biggo.get('localReceiver'), baseline=baseline_arg,
                     actual_snapshot=actual_snapshot, prices_meta=prices_meta)
@@ -582,7 +649,7 @@ def build_status(*, metadata=None, emsd_receipt=None, prices_meta=None,
                 receipt_invalid = True
             else:
                 raise
-        if receipt_invalid:
+        if receipt_invalid or (check_public and receiver is None):
             bstatus_ui, breason = 'degraded', 'receipt-invalid'
         elif baseline_info and baseline_info.get('current'):
             if not baseline_info.get('valid'):
@@ -850,7 +917,8 @@ def main(argv=None):
                               completed_sync=_load_json(args.completed_sync_report),
                               prior_metadata=_load_json(args.prior_metadata),
                               history_repo=(args.history_repo if args.recover_history else None),
-                              history_limit=args.history_limit)
+                              history_limit=args.history_limit,
+                              require_bound_sync=os.environ.get('GITHUB_ACTIONS') == 'true')
         write_receipt(args.out, status, history_dir=args.history_dir)
         print(f'✅ source status：{args.out}')
         return 0

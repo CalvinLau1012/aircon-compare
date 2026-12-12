@@ -315,6 +315,61 @@ def account_before_dispatch(kind):
         raise ValueError('missing accounting endpoint')
 
 
+def pending_packet(month):
+    return {'status': 'awaiting-first-completion', 'month': month}
+
+
+def _opening_pending(store, state):
+    """Only a verified rollover with no completed new stage may report pending."""
+    import json
+    import price_cycle as pc
+
+    raw, _ = store.get_file(MIGRATION_PATH)
+    if not raw:
+        return None
+    archive = json.loads(raw)
+    month = pc.cycle_month()
+    initial = archive.get('firstMonth')
+    if not pc.valid_month(initial) or month < initial:
+        return None
+    anchor, _, transition = pc._read_store(pc.CoordinatorAnchorStore(store))
+    old = archive.get('anchor')
+    receipt = archive.get('receipt')
+    hashes = archive.get('postHashes')
+    if not isinstance(receipt, dict) or not isinstance(hashes, dict):
+        return None
+    prices = hashes.get('biggo_prices.json')
+    post = receipt.get('verifiedPost')
+    if (not prices or not isinstance(post, dict) or set(hashes) != {
+            'biggo_prices.json', 'model_status.json', 'model_blacklist.json'}
+            or any(post.get(key) != value for key, value in hashes.items())):
+        return None
+    if (pc.validate_anchor(old) or old['status'] != 'completed'
+            or archive.get('baselineMonth') != old['month'] or not old.get('lastBundleHash')
+            or pc.validate_transition(transition, initial_base=prices)
+            or receipt.get('ok') is not True or receipt.get('postStateVerified') is not True
+            or receipt.get('stage') != old['stage'] or receipt.get('cycleId') != old['cycle']
+            or any(post.get(k) != receipt[k] for k in ('cycleId', 'stage', 'bundleHash') if k in receipt)
+            or receipt.get('bundleHash') != old.get('lastBundleHash')
+            or receipt.get('newSnapshotHash') != prices):
+        return None
+    year, number = map(int, old['month'].split('-'))
+    if initial != f'{year + (number == 12):04d}-{number % 12 + 1:02d}':
+        return None
+    body = {k: v for k, v in receipt.items() if k != 'receiptId'}
+    digest = hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    if receipt.get('receiptId') != 'sha256:' + digest:
+        return None
+    if anchor is not None and (pc.validate_anchor(anchor) or anchor['stage'] != 0
+                               or anchor['status'] != 'active' or anchor['month'] != month
+                               or anchor.get('cycleBaseHash') != prices):
+        return None
+    if state is not None and (not anchor or state.get('status') != 'active'
+                              or state.get('cycleId') != anchor['cycle'] or state.get('stage') != 1):
+        return None
+    return pending_packet(month)
+
+
 def completed_export(config):
     """Serve only the four verified bundle objects and their binding identifiers."""
     import base64
@@ -325,6 +380,9 @@ def completed_export(config):
     store = coord.open_contents(config)
     state, revision = store.read_state()
     if not state or state['status'] != 'completed':
+        pending = _opening_pending(store, state)
+        if pending and store.read_state()[1] == revision:
+            return pending
         raise ValueError('no completed batch')
     client = coord.CoordinatorClient(store, 'export')
     client.state = state
@@ -390,6 +448,8 @@ def chain_export(config):
     import price_cycle
 
     packet = completed_export(config)
+    if packet == pending_packet(price_cycle.cycle_month()):
+        return packet
     state = packet['state']
     store = coord.open_contents(config)
     anchors = price_cycle.CoordinatorAnchorStore(store)
@@ -438,6 +498,18 @@ def application_from_env():
                      local_policy, export_config=config)
 
 
+def report_status(doc):
+    # Acknowledgement category only. Never change provider cooldown or alert state.
+    if doc.get('status') in ('completed', 'completed-recovered', 'completed-idempotent-applied'):
+        return 'completed'
+    smoke = doc.get('smoke') or {}
+    if (doc.get('cooldownUntil') or doc.get('status') == 'skip-cooldown'
+            or doc.get('smokeReason') == 'rate-limit'
+            or (isinstance(smoke, dict) and smoke.get('reason') == 'rate-limit')):
+        return 'limited'
+    return 'other'
+
+
 def main():
     """Run the authenticated service on loopback behind the private TLS proxy."""
     from wsgiref.simple_server import make_server
@@ -463,9 +535,7 @@ def main():
 
         doc = json.loads(options.report_status.read_text())
         requests = doc.get('requests') or {}
-        status = 'completed' if doc.get('status') == 'completed' else 'other'
-        if doc.get('cooldownUntil'):
-            status = 'limited'
+        status = report_status(doc)
         result = request_private('/batch-status', dict(
             batch=public_batch(), status=status, token=requests.get('token', 0),
             search=requests.get('search', 0)))

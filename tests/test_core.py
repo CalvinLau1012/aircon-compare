@@ -91,10 +91,10 @@ def test_normalize_brand():
 
 
 def test_best_price_priority():
-    pricesapi = {'RA-10RF': {'price': '$100'}}
-    biggo = {'RA-10RF': {'price': '$200'}}
-    gemini = {'RA-10RF': {'price': '$300'}}
-    prices = {'RA-10RF': {'price': '$400'}}
+    pricesapi = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$100'}}
+    biggo = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$200'}}
+    gemini = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$300'}}
+    prices = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$400'}}
     # BigGo 主力 > PricesAPI 核心驗收/後備 > Gemini > Price 舊快照
     assert generate_html.best_price('RA-10RF', pricesapi, biggo, gemini, prices) == '$200'
     assert generate_html.best_price('RA-10RF', pricesapi, {}, gemini, prices) == '$100'
@@ -154,7 +154,7 @@ def test_extract_prices_filters_and_dedupes():
     sample = {
         'data': {'products': [
             {
-                'title': 'HITACHI RA-10RF 窗口式冷氣機',
+                'title': '全新 HITACHI RA-10RF 窗口式冷氣機',
                 'currency': 'HKD',
                 'source': 'HKTVmall',
                 'offers': [
@@ -166,13 +166,13 @@ def test_extract_prices_filters_and_dedupes():
                 ],
             },
             {
-                'title': 'RA-10RF 遙控器（配件）',
+                'title': '全新 RA-10RF 遙控器（配件）',
                 'currency': 'HKD',
                 'source': 'Parts',
                 'offers': [{'seller': 'Parts', 'price': 80, 'currency': 'HKD', 'url': 'https://example.com/parts'}],
             },
             {
-                'title': 'RA-10RF LoRa RF 模組',
+                'title': '全新 RA-10RF LoRa RF 模組',
                 'currency': 'HKD',
                 'source': 'Electronics',
                 'offers': [{'seller': 'Electronics', 'price': 88, 'currency': 'HKD', 'url': 'https://example.com/rf'}],
@@ -189,7 +189,7 @@ def test_extract_prices_filters_and_dedupes():
 def test_extract_prices_uses_candidate_when_offers_degraded():
     sample = {
         'data': {'products': [
-            {'title': 'RA-10RF 冷氣機', 'currency': 'HKD', 'source': 'HKTVmall',
+            {'title': '全新 RA-10RF 冷氣機', 'currency': 'HKD', 'source': 'HKTVmall',
              'price': 2500, 'offers': []},
         ]},
     }
@@ -200,7 +200,7 @@ def test_extract_prices_uses_candidate_when_offers_degraded():
 
 def test_extract_prices_no_match():
     assert fetch_pricesapi.extract_prices(
-        {'data': {'products': [{'title': 'RC-XG9 冷氣機', 'currency': 'HKD',
+        {'data': {'products': [{'title': '全新 RC-XG9 冷氣機', 'currency': 'HKD',
                                 'source': 'Shop', 'price': 100}]}},
         'RA-10RF') is False
     assert fetch_pricesapi.extract_prices(None, 'RA-10RF') is None
@@ -209,7 +209,7 @@ def test_extract_prices_no_match():
 def test_extract_prices_english_air_conditioner_title():
     out = fetch_pricesapi.extract_prices(
         {'data': {'products': [
-            {'title': 'HITACHI RA-10RF Air Conditioner', 'currency': 'HKD',
+            {'title': '全新 HITACHI RA-10RF Air Conditioner', 'currency': 'HKD',
              'source': 'HKTVmall', 'price': 2500, 'offers': []},
         ]}},
         'RA-10RF')

@@ -18,17 +18,19 @@ import base64
 import json
 import math
 import os
+import re
 import random
 import sys
 import threading
 import time
+from functools import lru_cache
 import urllib.request
 import urllib.error
 import urllib.parse
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from crawl_utils import norm_model, load_models, canonical_model_key, load_brand_lookup
-from price_utils import num_price as _num_price, is_ac_title, model_excerpt
+from price_utils import num_price as _num_price, new_unit, model_excerpt, unit_search_query as default_unit_query
 from batch_utils import (PRICE_BATCH_DAYS, load_meta, get_batch_todo)
 from model_lifecycle import (load_blacklist, filter_active, plan_record_results,
                              plan_revive, compute_effects)
@@ -321,6 +323,25 @@ def _wait_pace():
         _sleep_abortable(wait)
 
 
+@lru_cache(maxsize=1)
+def _query_snapshot(path, modified, size):
+    # The snapshot is immutable during a batch. Invalidate after replacement.
+    return _load_snapshot_readonly()
+
+
+def unit_search_query(model):
+    try:
+        stat = os.stat(OUT_PATH)
+    except OSError:
+        return default_unit_query(model)
+    previous = _query_snapshot(OUT_PATH, stat.st_mtime_ns, stat.st_size).get(model)
+    if isinstance(previous, dict):
+        title = previous.get('matchedTitle')
+        if new_unit(title, model, previous) and '冷氣機' not in title:
+            return f'{model.strip()} 全新'
+    return default_unit_query(model)
+
+
 def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, timeout=20,
                 use_cooldown=True, use_pace=True, sleep_on_error=True):
     """官方 API 搜尋：回 (data, reachable)
@@ -365,8 +386,8 @@ def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, 
                 LAST_AUTH_FACT = 'verified'
             if token:
                 headers['Authorization'] = f'Bearer {token}'
+            req = urllib.request.Request(API_URL.format(q=urllib.parse.quote(unit_search_query(model), safe='')), headers=headers)
             _reserve('search')
-            req = urllib.request.Request(API_URL.format(q=urllib.parse.quote(model, safe='')), headers=headers)
             _bump_stats('search')
             resp = urllib.request.urlopen(req, timeout=timeout)
             LAST_RESPONSE_RECEIVED = True
@@ -445,11 +466,11 @@ def _extract_price(data, model):
             continue
         title = it['title'].strip()
         # 共用過濾規則（同 PricesAPI 一套）：型號精確匹配 + 冷氣關鍵字 + 排除配件
-        if len(nm) < 4 or not is_ac_title(title, nm):
+        if len(nm) < 4 or not new_unit(title, nm, it):
             continue
         # 只收香港商戶（排除 us_bid_aliexpress 等外國平台撞名產品）
         nindex = it.get('nindex') or ''
-        if not isinstance(nindex, str) or not nindex.startswith('hk_'):
+        if not isinstance(nindex, str) or not re.fullmatch(r'hk_\S+', nindex):
             continue
         p = _num_price(it.get('price'))
         if p:
@@ -464,7 +485,9 @@ def _extract_price(data, model):
     entry = {
         'price': price,
         'merchants': len(prices),
-        'url': 'https://biggo.hk/s/?q=' + urllib.parse.quote(model),
+        'quotes': [{'amount': m['price'], 'matchedTitle': m['excerpt'], 'nindex': m['nindex']}
+                   for m in sorted(matched, key=lambda m: m['price'])],
+        'url': 'https://biggo.hk/s/?q=' + urllib.parse.quote(unit_search_query(model), safe=''),
         'updated': time.strftime('%Y-%m-%d'),
     }
     excerpt = cheapest['excerpt']
@@ -521,9 +544,19 @@ def _record_acquisition(model, result):
         _ACQUISITIONS[model] = entry
 
 
+_FILTERED_MODELS = set()
+
+
+def _lifecycle_results(got, clean_miss):
+    # A restricted query cannot establish discontinuation, even if empty.
+    with _ACQUISITION_LOCK:
+        return [(m, True) for m in got] + [(m, False) for m in clean_miss if m not in _FILTERED_MODELS]
+
+
 def reset_acquisitions():
     with _ACQUISITION_LOCK:
         _ACQUISITIONS.clear()
+        _FILTERED_MODELS.clear()
 
 
 def _acquisition_of(model, result):
@@ -554,6 +587,13 @@ def _valid_search_payload(data):
     return all(isinstance(item, dict) for item in items)
 
 
+def _invalid_offer(item):
+    title, shop = item.get('title'), item.get('nindex')
+    return (not isinstance(title, str) or not title.strip()
+            or not isinstance(shop, str) or not shop.strip() or shop.strip() == 'hk_'
+            or _num_price(item.get('price')) is None)
+
+
 def _search_tri_state(model):
     """三態搜尋（force batch 同 price batch 共用）：
     回 (model, result_or_None, ok)
@@ -570,11 +610,12 @@ def _search_tri_state(model):
         return model, None, False
     result = _extract_price(data, model)
     # Malformed offers cannot establish a genuine no-price observation.
-    if result is None and any(
-        not isinstance(item.get('title'), str) or not isinstance(item.get('nindex'), str)
-        or _num_price(item.get('price')) is None for item in data['list']
-    ):
+    if result is None and any(_invalid_offer(item) for item in data['list']):
         return model, None, False
+    with _ACQUISITION_LOCK:
+        _FILTERED_MODELS.discard(model)
+        if result is None:
+            _FILTERED_MODELS.add(model)
     _record_acquisition(model, result)
     return model, result, True
 
@@ -974,7 +1015,7 @@ def run_force_batch(limit=None, *, smoke=True, should_abort=None, exit_on_fail=T
                                 brand_lookup, projectCooldown=True)
 
     batch_id = 'force-' + time.strftime('%Y%m%d%H%M%S')
-    rec = [(m, True) for m in got] + [(m, False) for m in clean_miss]
+    rec = _lifecycle_results(got, clean_miss)
     post_tracking, post_black = plan_record_results(
         rec, protected=protected, batch_id=batch_id, brand_of=_brand_of(brand_lookup),
         tracking=pre_tracking, blacklist=pre_black)
@@ -1119,7 +1160,7 @@ def run_price_batch(should_abort=None):
 
     # 淘汰確認（三態；同一 batch_id 重跑唔重複計 miss）——純函數，唔寫檔
     batch_id = f"{meta.get('price_batch_start', time.strftime('%Y-%m-%d'))}:{idx + 1}/{PRICE_BATCH_DAYS}"
-    rec = [(m, True) for m in got] + [(m, False) for m in clean_miss]
+    rec = _lifecycle_results(got, clean_miss)
     post_tracking, post_black = plan_record_results(
         rec, protected=protected_models(), batch_id=batch_id,
         brand_of=_brand_of(brand_lookup), tracking=pre_tracking, blacklist=pre_black)
@@ -1191,18 +1232,11 @@ def _validate_search_payload(data):
     for it in lst:
         if not isinstance(it, dict):
             return False, 'item-not-object'
-        p = it.get('price')
-        if p is None:
+        # Smoke probes can return a title without a priced offer.
+        if 'price' not in it and 'nindex' not in it and isinstance(it.get('title'), str) and it['title'].strip():
             continue
-        if isinstance(p, bool):
-            return False, 'price-bool'
-        if not isinstance(p, (int, float, str)):
-            return False, 'price-type'
-        try:
-            if not math.isfinite(float(p)):
-                return False, 'price-non-finite'
-        except (ValueError, OverflowError):
-            return False, 'price-invalid'
+        if _invalid_offer(it):
+            return False, 'invalid-offer'
     return True, 'ok'
 
 

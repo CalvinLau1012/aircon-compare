@@ -41,7 +41,7 @@ def test_true_entry_full_chain_and_receive_does_not_refresh(tmp_path, monkeypatc
             'last_price_month': '2026-10'}
     (root / 'prices_meta.json').write_text(json.dumps(meta), encoding='utf-8')
 
-    payload = {'list': [{'title': 'GREE K1234 window air conditioner',
+    payload = {'list': [{'title': 'Brand new GREE K1234 window air conditioner',
                          'price': '2500', 'nindex': 'hk_shop'}]}
     monkeypatch.setattr(fetch_biggo, '_api_search',
                         lambda model, **kw: (payload, True))
