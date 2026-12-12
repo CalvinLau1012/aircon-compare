@@ -29,3 +29,8 @@ python scripts/run_acceptance.py --report /tmp/acceptance.json --log-dir /tmp/ac
 ## 2026-12-11 — 公開價格流程文件索引
 
 查價資格見 [需求摘要](../需求摘要.md) 與 [決策紀錄](DECISIONS.md)，正式驗收見 [項目狀態](STATUS.md)，面向使用者的變更見 [README](../README.md)、[CHANGELOG](../CHANGELOG.md)及[公開網站的頁內更新日誌](https://calvinlau1012.github.io/aircon-compare/)。
+
+
+### 2026-12-12 HKT · 查價月份與重複回報（候選）
+
+查價記帳規則見 docs/DECISIONS.md 同日條目。驗收進度見 docs/STATUS.md。

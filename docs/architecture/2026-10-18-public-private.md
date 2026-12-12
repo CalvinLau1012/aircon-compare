@@ -50,3 +50,8 @@ flowchart TB
 - 2026-10-26 當次：公開 metadata `B20261025.193.1`／artifact `d309644`／data commit `a445c0d`；私人 metadata `私人端現行 build（識別略）`／source `365b783`。兩端資料日期同為 2026-10-26，但 build／source 及排程紀錄分開，不能互相冒充。
 - 公開／私人網站都只以四檔作公開介面；私人站不提供 repo `.md`，所以文件導覽改指公開 GitHub URL。此為共同來源修正，不是 `/app/web` byte patch。
 - 本輪零 BigGo／EMSD／品牌 provider 請求、零 coordinator 寫入、零 Docker／正式部署；私人 container／receipt 未直接操作，只讀 live HTTPS metadata。正式部署及回退仍由 Root 驗收。
+
+
+### 2026-12-12 HKT · 查價月份與重複回報（候選）
+
+私人端在 SQLite 寫入交易內核對公開端回報和已記帳請求。以 run ID 與 attempt 識別一次執行。新增差異表按需建立，舊表不變。公開端收到待核對回覆時記錄警告，不重發請求。
