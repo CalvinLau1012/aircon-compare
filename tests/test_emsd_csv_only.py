@@ -47,7 +47,7 @@ def test_normal_entry_never_calls_pagination_and_metadata_keeps_acquisition(tmp_
         gen.receipt_facts(str(tmp_path/'emsd_receipt.json'), str(out))
 
 
-@pytest.mark.parametrize('bad', ['duplicate', 'missing', 'schema', 'withdrawal', '304', 'archive'])
+@pytest.mark.parametrize('bad', ['duplicate', 'missing', 'schema', 'withdrawal', '304', 'archive', 'cooling-grade', 'heating-grade'])
 def test_bad_candidate_preserves_csv_queue_and_demand(tmp_path, monkeypatch, bad):
     old=response([_live_row(str(i)) for i in range(10)])
     out=setup(tmp_path, monkeypatch, old)
@@ -55,6 +55,10 @@ def test_bad_candidate_preserves_csv_queue_and_demand(tmp_path, monkeypatch, bad
     protected=[out,tmp_path/'update_queue.json',tmp_path/'price_demand.json']
     before={p:p.read_bytes() for p in protected if p.exists()}
     rows=[_live_row(str(i)) for i in range(10)]
+    if bad == 'cooling-grade':
+        rows[1][11] = '2.5'
+    if bad == 'heating-grade':
+        rows[1][18] = '2.5'
     if bad=='duplicate':rows[1]=rows[0]
     if bad=='missing':rows[1][8]=''
     if bad=='withdrawal':rows=rows[:7]

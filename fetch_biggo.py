@@ -441,13 +441,15 @@ def _extract_price(data, model):
     nm = norm_model(model)
     matched = []
     for it in (data or {}).get('list', []):
-        title = (it.get('title') or '').strip()
+        if not isinstance(it, dict) or not isinstance(it.get('title'), str):
+            continue
+        title = it['title'].strip()
         # 共用過濾規則（同 PricesAPI 一套）：型號精確匹配 + 冷氣關鍵字 + 排除配件
         if len(nm) < 4 or not is_ac_title(title, nm):
             continue
         # 只收香港商戶（排除 us_bid_aliexpress 等外國平台撞名產品）
         nindex = it.get('nindex') or ''
-        if not nindex.startswith('hk_'):
+        if not isinstance(nindex, str) or not nindex.startswith('hk_'):
             continue
         p = _num_price(it.get('price'))
         if p:
@@ -544,7 +546,7 @@ def _valid_search_payload(data):
     """
     if not isinstance(data, dict):
         return False
-    if data.get('error') is not None:
+    if data.get('error') is not None or data.get('errors') or data.get('errorMessage'):
         return False
     items = data.get('list')
     if not isinstance(items, list):
@@ -567,6 +569,12 @@ def _search_tri_state(model):
     if not _valid_search_payload(data):
         return model, None, False
     result = _extract_price(data, model)
+    # Malformed offers cannot establish a genuine no-price observation.
+    if result is None and any(
+        not isinstance(item.get('title'), str) or not isinstance(item.get('nindex'), str)
+        or _num_price(item.get('price')) is None for item in data['list']
+    ):
+        return model, None, False
     _record_acquisition(model, result)
     return model, result, True
 
@@ -1188,11 +1196,13 @@ def _validate_search_payload(data):
             continue
         if isinstance(p, bool):
             return False, 'price-bool'
-        if isinstance(p, (int, float)):
+        if not isinstance(p, (int, float, str)):
+            return False, 'price-type'
+        try:
             if not math.isfinite(float(p)):
                 return False, 'price-non-finite'
-        elif not isinstance(p, str):
-            return False, 'price-type'
+        except (ValueError, OverflowError):
+            return False, 'price-invalid'
     return True, 'ok'
 
 

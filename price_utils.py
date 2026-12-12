@@ -79,9 +79,11 @@ def norm_title(s):
 
 def num_price(p):
     """價錢轉 int；非數值/非正數回 None"""
+    if isinstance(p, bool):
+        return None
     try:
         v = int(round(float(p)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     return v if v > 0 else None
 

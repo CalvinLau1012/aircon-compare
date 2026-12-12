@@ -67,3 +67,5 @@ python scripts/run_acceptance.py --report /tmp/acceptance.json --log-dir /tmp/ac
 ### 2026-12-12 HKT · 查價月份與重複回報（候選）
 
 查價記帳預設採香港月份。相同執行的回報有差異時，查閱 batch_report_conflicts 及原 batch_reports，毋須重跑查價。明訂窗口、查價資格及冷卻政策維持原有設定。
+
+- 2026-12-12 資料審查補充：原抓取入口接納 2.5 級，發布驗證才會拒絕。候選在寫入 CSV 前驗證製冷及供暖級別，保留無供暖標記；報價排除布林值及溢位。

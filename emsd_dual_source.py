@@ -870,8 +870,15 @@ def verify_csv_only(response, *, baseline_path=None):
         seen.add(n[2])
         try:
             from decimal import Decimal
-            if Decimal(n[3]) != int(Decimal(n[3])) or not 1 <= Decimal(n[4]) <= 5:
-                raise ValueError('year or grade')
+            if Decimal(n[3]) != int(Decimal(n[3])):
+                raise ValueError('year')
+            # Check original strings before committing the CSV, queue and demand.
+            for i in (4, 9):
+                grade = row[i].strip()
+                if i == 9 and grade in ('不適用', '不適用／不適用', '-', '—', 'N/A', 'n/a'):
+                    continue
+                if not grade.isdecimal() or not 1 <= int(grade) <= 5:
+                    raise ValueError('energy grade')
             for i in (5, 6, 7):
                 if not Decimal(n[i]).is_finite() or Decimal(n[i]) <= 0:
                     raise ValueError('cooling value')
