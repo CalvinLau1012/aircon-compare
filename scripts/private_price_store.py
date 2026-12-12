@@ -84,12 +84,12 @@ def reserve_usage(db, batch, requested, allowance, *, window_id, owner):
         return 'running'
 
 
-def migration_hold(db):
+def migration_hold(db, now=None):
     import json
     from price_cycle import cycle_month
 
     row = db.execute('SELECT body FROM objects WHERE path=?', (MIGRATION_PATH,)).fetchone()
-    return bool(row and cycle_month() < json.loads(row[0])['firstMonth'])
+    return bool(row and cycle_month(now) < json.loads(row[0])['firstMonth'])
 
 
 def public_route(db, now=None):
@@ -154,11 +154,11 @@ def usage_app(database, secret, allocation, *, export_config=None):
                 if path == '/public-route' and not data:
                     return reply('200 OK', {'route': public_route(db)})
                 if path == '/attempt' and set(data) == {'kind', 'attempt', 'batch'}:
-                    charge_attempt(db, 'public', data['kind'], data['attempt'], *allocation(), batch=data['batch'])
+                    charge_attempt(db, 'public', data['kind'], data['attempt'], allocation=allocation, batch=data['batch'])
                     return reply('200 OK', {'status': 'charged', 'attempt': data['attempt']})
                 if path == '/batch-status' and set(data) == {'batch', 'status', 'token', 'search'}:
-                    append_batch_report(db, **data)
-                    return reply('200 OK', {'status': 'recorded'})
+                    status = append_batch_report(db, **data)
+                    return reply('200 OK', {'status': status})
                 if path == '/reserve' and set(data) == {'batch', 'requested'}:
                     window, allowance = allocation()
                     status = reserve_usage(db, **data, window_id=window, allowance=allowance, owner='public')
@@ -176,7 +176,7 @@ def usage_app(database, secret, allocation, *, export_config=None):
     return handle
 
 
-def charge_attempt(db, owner, kind, attempt, window, allowance, *, batch=None):
+def charge_attempt(db, owner, kind, attempt, window=None, allowance=None, *, batch=None, allocation=None):
     """Charge before dispatch. A lost acknowledgement cannot permit a second call."""
     import uuid
 
@@ -186,14 +186,22 @@ def charge_attempt(db, owner, kind, attempt, window, allowance, *, batch=None):
         raise ValueError('invalid attempt id')
     if owner == 'public' and not valid_public_batch(batch):
         raise ValueError('invalid public batch')
-    if not window or (allowance is not None and (type(allowance) is not int or allowance < 0)):
-        raise ValueError('invalid accounting policy')
+    from price_cycle import hkt_now
+
     with db:
         db.execute('BEGIN IMMEDIATE')
+        # Read the clock once after acquiring the lock, even across midnight.
+        now = hkt_now()
+        if allocation is not None:
+            if window is not None or allowance is not None:
+                raise ValueError('ambiguous accounting policy')
+            window, allowance = local_policy(now) if allocation is local_policy else allocation()
+        if not window or (allowance is not None and (type(allowance) is not int or allowance < 0)):
+            raise ValueError('invalid accounting policy')
         if owner == 'public':
-            if public_route(db) != 'direct':
+            if public_route(db, now) != 'direct':
                 raise ValueError('public provider phase not eligible')
-        elif migration_hold(db):
+        elif migration_hold(db, now):
             raise ValueError('migration month is archived')
         if allowance is not None and charged_total(db, window) >= allowance:
             raise ValueError('allocation exhausted')
@@ -223,8 +231,21 @@ def append_batch_report(db, batch, status, token, search):
             (batch,)))
         if token > counts.get('token', 0) or search > counts.get('search', 0):
             raise ValueError('report exceeds recorded attempts')
-        db.execute('INSERT OR IGNORE INTO batch_reports VALUES (?, ?, ?, ?)',
-                   (batch, status, token, search))
+        # Legacy databases may contain multiple outcomes. Never guess a winner.
+        previous = db.execute(
+            'SELECT status, tokens, searches FROM batch_reports WHERE batch=?', (batch,)
+        ).fetchall()
+        if not previous:
+            db.execute('INSERT INTO batch_reports VALUES (?, ?, ?, ?)', (batch, status, token, search))
+        elif previous != [(status, token, search)]:
+            db.execute('''CREATE TABLE IF NOT EXISTS batch_report_conflicts(
+                batch TEXT NOT NULL, status TEXT NOT NULL, tokens INTEGER NOT NULL,
+                searches INTEGER NOT NULL, recorded_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY(batch, status, tokens, searches))''')
+            db.execute('''INSERT INTO batch_report_conflicts(batch, status, tokens, searches)
+                          VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING''', (batch, status, token, search))
+            return 'needs-review'
+        return 'recorded'
 
 
 def charged_total(db, window):
@@ -235,14 +256,14 @@ def charged_total(db, window):
     return reserved + attempts
 
 
-def local_policy():
-    from datetime import datetime, timezone
+def local_policy(now=None):
+    from price_cycle import cycle_month
 
     limit = os.environ.get('AIRCON_ACCOUNT_REQUEST_CAP')
     window = os.environ.get('AIRCON_ACCOUNT_WINDOW')
     if limit is not None and not window:
         raise ValueError('configured cap requires an explicit accounting window')
-    return window or datetime.now(timezone.utc).strftime('%Y-%m'), int(limit) if limit else None
+    return window or cycle_month(now), int(limit) if limit else None
 
 
 class PrivateServiceUnavailable(OSError):
@@ -285,7 +306,7 @@ def account_before_dispatch(kind):
         raise ValueError('ambiguous accounting role')
     if database:
         with closing(sqlite3.connect(Path(database).as_uri() + '?mode=rw', uri=True)) as db:
-            charge_attempt(db, 'private', kind, attempt, *local_policy())
+            charge_attempt(db, 'private', kind, attempt, allocation=local_policy)
     elif remote:
         result = request_private('/attempt', {'kind': kind, 'attempt': attempt, 'batch': public_batch()})
         if result != {'status': 'charged', 'attempt': attempt}:
@@ -445,9 +466,13 @@ def main():
         status = 'completed' if doc.get('status') == 'completed' else 'other'
         if doc.get('cooldownUntil'):
             status = 'limited'
-        request_private('/batch-status', dict(batch=public_batch(), status=status,
-                                             token=requests.get('token', 0),
-                                             search=requests.get('search', 0)))
+        result = request_private('/batch-status', dict(
+            batch=public_batch(), status=status, token=requests.get('token', 0),
+            search=requests.get('search', 0)))
+        if result == {'status': 'needs-review'}:
+            print('::warning::Conflicting BigGo batch report saved for review')
+        elif result != {'status': 'recorded'}:
+            raise ValueError('missing batch report acknowledgement')
         return
     with make_server('127.0.0.1', options.port, application_from_env()) as server:
         server.serve_forever()

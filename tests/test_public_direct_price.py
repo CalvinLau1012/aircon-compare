@@ -99,6 +99,8 @@ def test_public_provider_dispatch_is_metered_and_rechecks_private_priority(tmp_p
     with closing(sqlite3.connect(path)) as db, db:
         assert db.execute("SELECT kind FROM attempts ORDER BY rowid").fetchall() == [('token',), ('search',), ('search',)]
         assert db.execute('SELECT status FROM batch_reports').fetchone() == ('limited',)
+        assert request_private('/batch-status', dict(batch='123:1', token=1, search=2,
+                                                     status='completed')) == {'status': 'needs-review'}
         assert db.execute('SELECT COUNT(*) FROM objects').fetchone() == (1,)
         digest = 'sha256:' + 'a' * 64
         anchor = {

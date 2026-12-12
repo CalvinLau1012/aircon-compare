@@ -105,3 +105,24 @@ def test_validate_stage_result_accepts_evidence_bearing_outcomes():
     stage_result['effectsHash'] = sha256_json(stage_result['effects'])
     coord.validate_stage_result(stage_result, base, new,
                                 cycle_id='2026-10-01:1/7', stage=1, mode='price-batch')
+
+
+def test_bad_quotes_are_neither_bargains_nor_clean_misses(monkeypatch):
+    good = {'title': 'RA-10RF 冷氣機', 'price': '2500', 'nindex': 'hk_shop'}
+    data = {'list': []}
+    monkeypatch.setattr(fetch_biggo, '_api_search', lambda model, **kwargs: (data, True))
+    monkeypatch.setattr(fetch_biggo, '_ACQUISITIONS', {})
+    for value in (True, False, '1e999', float('inf'), 'NaN', 10**400, None, 0):
+        assert price_utils.num_price(value) is None
+        bad = dict(good, price=value)
+        data['list'] = [bad]
+        assert fetch_biggo._search_tri_state('RA-10RF') == ('RA-10RF', None, False)
+        assert not fetch_biggo._ACQUISITIONS
+        data['list'].append(good)
+        result = fetch_biggo._extract_price(data, 'RA-10RF')
+        assert (result['price'], result['merchants']) == ('$2,500起', 1)
+    for row in (dict(good, title=1), dict(good, nindex=1)):
+        data['list'] = [row]
+        assert fetch_biggo._search_tri_state('RA-10RF') == ('RA-10RF', None, False)
+    data.update(errors=['invalid response'], list=[])
+    assert fetch_biggo._search_tri_state('RA-10RF') == ('RA-10RF', None, False)
