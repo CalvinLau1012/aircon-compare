@@ -116,7 +116,16 @@ jobs:
         run: pip install -r requirements.txt -r requirements-dev.txt
 
       - name: 安裝 Chromium（瀏覽器 gates）
-        run: playwright install chromium --with-deps
+        run: |
+          # Use the runner libraries without refreshing unrelated apt repositories.
+          python -m playwright install chromium
+          python - <<'PYTHON'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(headless=True)
+              print("Chromium", browser.version)
+              browser.close()
+          PYTHON
 
       - name: 部署前 generated source 綁定（純程式 push 不可發布舊 PDF/HTML）
         if: steps.target.outputs.mode == 'production'

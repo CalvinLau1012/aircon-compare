@@ -78,7 +78,16 @@ jobs:
         run: pip install -r requirements.txt -r requirements-dev.txt
 
       - name: 安裝 Chromium
-        run: playwright install chromium --with-deps
+        run: |
+          # Use the runner libraries without refreshing unrelated apt repositories.
+          python -m playwright install chromium
+          python - <<'PYTHON'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(headless=True)
+              print("Chromium", browser.version)
+              browser.close()
+          PYTHON
 
       - name: 完整本機 gates（PR）
         run: |
@@ -170,7 +179,16 @@ jobs:
 
       # Chromium 只安裝一次，喺任何 pytest 之前（test_postdeploy_check 有瀏覽器案例）
       - name: 安裝 Chromium（一次）
-        run: playwright install chromium --with-deps
+        run: |
+          # Use the runner libraries without refreshing unrelated apt repositories.
+          python -m playwright install chromium
+          python - <<'PYTHON'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(headless=True)
+              print("Chromium", browser.version)
+              browser.close()
+          PYTHON
 
       # ============ 閘門：共享工具契約測試（複用契約一變即刻失敗） ============
       - name: 測試閘門
