@@ -73,7 +73,16 @@ jobs:
         run: pip install -r requirements.txt -r requirements-dev.txt
 
       - name: 安裝瀏覽器（核心行為證據）
-        run: playwright install chromium --with-deps
+        run: |
+          # Use the runner libraries without refreshing unrelated apt repositories.
+          python -m playwright install chromium
+          python - <<'PYTHON'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(headless=True)
+              print("Chromium", browser.version)
+              browser.close()
+          PYTHON
 
       - name: 部署後核對（線上 metadata／payload hash／PDF 內容／核心瀏覽器行為）
         run: |

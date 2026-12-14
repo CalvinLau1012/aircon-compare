@@ -181,10 +181,27 @@ def test_no_action_uses_major_tag_anywhere():
 
 # ---------------------------------------------------------------- daily-update
 
+def test_browser_bootstrap_uses_runner_libraries_and_requires_launch():
+    expected = {'daily-update.yml': 2, 'pages-deploy.yml': 1,
+                'postdeploy-verify.yml': 1, 'release-archive.yml': 1}
+    for name, count in expected.items():
+        jobs = yaml.safe_load(_text(name))['jobs']
+        installs = [step for job in jobs.values() for step in job.get('steps', [])
+                    if 'playwright install' in step.get('run', '')]
+        assert len(installs) == count, name
+        for step in installs:
+            script = step['run']
+            assert not step.get('continue-on-error')
+            assert '--with-deps' not in script and 'install-deps' not in script
+            assert '||' not in script and 'apt-get' not in script
+            assert script.index('python -m playwright install chromium') < script.index(
+                'pw.chromium.launch(headless=True)')
+
+
 def test_daily_playwright_before_first_pytest_and_installed_once_per_job():
     text = _text('daily-update.yml')
     # 一個係 update job，一個係 PR bootstrap gate job；每個 job 最多一次。
-    assert text.count('playwright install chromium --with-deps') == 2, (
+    assert text.count('python -m playwright install chromium') == 2, (
         '每個 job 只應該安裝 Chromium 一次')
     assert 'pip install playwright' not in text, 'requirements-dev 已有 playwright，唔需要重複 pip install'
     update_text = text[text.index('  update:'):]
