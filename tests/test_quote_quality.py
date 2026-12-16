@@ -140,12 +140,13 @@ def test_each_price_is_backed_by_a_qualifying_listing():
     assert price_utils.verified_price(row, 'AC-1234') is None
 
 
-def test_provider_query_scoped_before_dispatch(monkeypatch):
+def test_provider_query_scoped_before_dispatch(monkeypatch, tmp_path):
     import io
     import urllib.parse
     import fetch_pricesapi
     model = 'TAC-09CHSD/TPG31'
-    query = model + ' 全新 冷氣機'
+    monkeypatch.setattr(fetch_biggo, 'OUT_PATH', str(tmp_path/'empty.json'))
+    query = model
     calls = []
 
     def fake_open(request, timeout):
@@ -166,7 +167,7 @@ def test_provider_query_scoped_before_dispatch(monkeypatch):
     other = []
     monkeypatch.setattr(fetch_pricesapi, '_get', lambda q, k: other.append(q))
     fetch_pricesapi.fetch_pricesapi_price(model, api_key='offline')
-    assert other == [query]
+    assert other == [model + ' 全新 冷氣機']
 
 
 def test_query_uses_only_verified_product_language(tmp_path, monkeypatch):
@@ -180,6 +181,6 @@ def test_query_uses_only_verified_product_language(tmp_path, monkeypatch):
     monkeypatch.setattr(fetch_biggo, 'OUT_PATH', str(snapshot))
     assert fetch_biggo.unit_search_query('MS-24HRF8E') == 'MS-24HRF8E 全新'
     for model in ('MS-12CRF1B', 'AC-1234', 'AC-9999', 'AC-9998'):
-        assert fetch_biggo.unit_search_query(model) == model + ' 全新 冷氣機'
+        assert fetch_biggo.unit_search_query(model) == model
     snapshot.write_text('{}')
-    assert fetch_biggo.unit_search_query('MS-24HRF8E') == 'MS-24HRF8E 全新 冷氣機'
+    assert fetch_biggo.unit_search_query('MS-24HRF8E') == 'MS-24HRF8E'

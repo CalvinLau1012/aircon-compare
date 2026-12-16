@@ -15,6 +15,8 @@ BigGo 香港格價價錢快照抓取（官方 JSON API）
 - batch_utils：prices_meta 讀取、批次切片 get_batch_todo（網絡階段零寫入）
 """
 import base64
+from collections import Counter
+import price_utils
 import json
 import math
 import os
@@ -333,13 +335,13 @@ def unit_search_query(model):
     try:
         stat = os.stat(OUT_PATH)
     except OSError:
-        return default_unit_query(model)
+        return model.strip()
     previous = _query_snapshot(OUT_PATH, stat.st_mtime_ns, stat.st_size).get(model)
     if isinstance(previous, dict):
         title = previous.get('matchedTitle')
-        if new_unit(title, model, previous) and '冷氣機' not in title:
-            return f'{model.strip()} 全新'
-    return default_unit_query(model)
+        if new_unit(title, model, previous):
+            return default_unit_query(model) if '冷氣機' in title else f'{model.strip()} 全新'
+    return model.strip()
 
 
 def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, timeout=20,
@@ -461,21 +463,28 @@ def _extract_price(data, model):
     """
     nm = norm_model(model)
     matched = []
+    reasons = Counter()
     for it in (data or {}).get('list', []):
-        if not isinstance(it, dict) or not isinstance(it.get('title'), str):
+        if not isinstance(it, dict) or not isinstance(it.get('title'), str) or len(nm) < 4:
+            reasons['invalid-row'] += 1
             continue
         title = it['title'].strip()
-        # 共用過濾規則（同 PricesAPI 一套）：型號精確匹配 + 冷氣關鍵字 + 排除配件
-        if len(nm) < 4 or not new_unit(title, nm, it):
+        reason = price_utils.unit_rejection(title, nm, it)
+        if reason:
+            reasons[reason] += 1
             continue
-        # 只收香港商戶（排除 us_bid_aliexpress 等外國平台撞名產品）
         nindex = it.get('nindex') or ''
         if not isinstance(nindex, str) or not re.fullmatch(r'hk_\S+', nindex):
+            reasons['not-hk'] += 1
             continue
         p = _num_price(it.get('price'))
-        if p:
-            matched.append({'price': p, 'excerpt': model_excerpt(title, nm, limit=200),
-                            'nindex': nindex[:64]})
+        if not p:
+            reasons['invalid-price'] += 1
+            continue
+        matched.append({'price': p, 'excerpt': model_excerpt(title, nm, limit=200),
+                        'nindex': nindex[:64]})
+    print('BigGo offers', json.dumps(dict(model=nm, accepted=len(matched),
+                                         rejected=dict(reasons)), sort_keys=True))
     if not matched:
         return None
     prices = [m['price'] for m in matched]

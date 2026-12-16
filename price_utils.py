@@ -116,7 +116,7 @@ def snapshot_amount(value):
 NEW = re.compile(r'全新|原封未開|未開封|(?<![a-z])brand[ -]?new(?![a-z])|(?<![a-z])new(?![a-z]|[ -]*(?:model|series|design|version|style|generation|territories|york))', re.I)
 UNIT = re.compile(r'冷氣機|窗口機|分體機|空調機?|air[ -]?conditioner\b', re.I)
 UNSUITABLE = re.compile(
-    r'二手|中古|翻新|翻修|陳列|展示|樣[品機]|開箱|已拆|已開封|開封品|二手機|二手貨|九成新|自用|拆封品|拆機|舊機|曾用|使用過|用過|'
+    r'二手|中古|翻新|翻修|陳列|展示|樣[品機]|(?<!未)開箱|已拆|已開封|開封品|二手機|二手貨|九成新|自用|拆封品|拆機|舊機|曾用|使用過|用過|'
     r'近新|成半?新|[0-9一二三四五六七八九]成|使用痕|少用|用咗|用左|曾使用|已使用|自取拆卸|拆自|拆下|'
     r'外殼|外壳|內膽|底盤|底座|葉片|出風板|風輪|風機馬達|電子板|控制板|控制器|面板|感應器|'
     r'隔塵|隔尘|濾芯|滤芯|網罩|防水套|排風管|排氣管|窗封|清潔|洗機|安裝券|優惠券|現金券|禮券|'
@@ -179,29 +179,39 @@ def _facts_compatible(row):
 
 
 def new_unit(title, model, row):
+    return unit_rejection(title, model, row) is None
+
+
+def unit_rejection(title, model, row):
     """Only an explicit condition for a single, identifiable appliance qualifies."""
     if not isinstance(title, str) or not _facts_compatible(row):
-        return False
+        return 'invalid-facts'
     t = unicodedata.normalize('NFKC', title).strip()
     description = _CJK_GAP.sub('', t.translate(_DESCRIPTION_MAP))
-    if not NEW.search(description) or not UNIT.search(description) or t.endswith('...'):
-        return False
+    if not model_in_title(t, model):
+        return 'different-model'
+    if not NEW.search(description):
+        return 'new-unconfirmed'
+    if not UNIT.search(description) or t.endswith('...'):
+        return 'incomplete-title'
     # Only remove a positively bundled extra. A standalone remote/installation
     # (or other disqualifying language anywhere in the title) remains excluded.
     remaining = _BUNDLED.sub(' ', description)
     if (UNSUITABLE.search(remaining) or _EXCLUDE_MORE.search(remaining)
             or not is_ac_title(remaining, model)):
-        return False
+        return 'excluded-product'
     sides = set(re.findall(r'\b(indoor|outdoor)[\s_-]+unit\b', description.lower()))
     if len(sides) == 1 or re.search(r'\b(?:indoor|outdoor)[\s_-]+unit[\s_-]+only\b', description, re.I):
-        return False
+        return 'single-unit'
     span = _find_model_span(t, model)
     if span is None:
-        return False
+        return 'different-model'
     start, end, text = span
     rest = text[:start] + ' ' + text[end:]
     rest = re.sub(r'(?<![A-Z0-9])(?:R32|R410A|\d+(?:\.\d+)?(?:BTU|HP|KW|HZ|V))(?![A-Z0-9])', '', rest)
-    return not re.search(r'[A-Z][-_.]?\d|\d[-_.]?[A-Z]|/\s*\d{3,}', rest)
+    if re.search(r'[A-Z][-_.]?\d|\d[-_.]?[A-Z]|/\s*\d{3,}', rest):
+        return 'ambiguous-model'
+    return None
 
 
 def verified_amounts(row, model):
