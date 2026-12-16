@@ -465,16 +465,13 @@ def _extract_price(data, model):
         if not p:
             reasons['invalid-price'] += 1
             continue
-        if len(title) > 200:
-            reasons['long-title'] += 1
-            continue
         matched.append({'price': p, 'excerpt': model_excerpt(title, nm, limit=200),
                         'nindex': nindex[:64]})
     print('BigGo offers', json.dumps(dict(model=nm, accepted=len(matched),
                                          rejected=dict(reasons)), sort_keys=True))
     if not matched:
         return None
-    primary = [m for m in matched if not price_utils.includes_install(m['excerpt'])] or matched
+    primary = [m for m in matched if not price_utils.includes_install(m["excerpt"] or "")] or matched
     prices = [m['price'] for m in primary]
     lo, hi = min(prices), max(prices)
     cheapest = min(primary, key=lambda m: m['price'])
