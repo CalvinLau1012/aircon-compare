@@ -81,7 +81,11 @@ def test_hero_stats_summary_and_source_entry(browser, http_base):
     assert {s['id'] for s in stats if s['id']} == {'statTotal', 'statPrice', 'statSize'}, stats
     assert all(s['l'] for s in stats), stats
     assert all(s['n'].replace(',', '').isdigit() for s in stats), stats
-    assert all(int(s['n'].replace(',', '')) > 0 for s in stats), stats
+    counts = {s['id']: int(s['n'].replace(',', '')) for s in stats}
+    assert all(n > 0 for key, n in counts.items() if key != 'statPrice'), stats
+    assert counts['statTotal'] == pg.evaluate('ALL.length')
+    assert counts['statPrice'] == pg.evaluate('ALL.filter(m => m.price).length')
+    assert counts['statSize'] == pg.evaluate('ALL.filter(m => m.size).length')
 
     src = pg.text_content('.hero .src').strip()
     assert 0 < len(src) <= 140, f'hero 來源摘要應該係短句：{len(src)} 字'
@@ -139,3 +143,21 @@ def test_source_and_price_snapshot_caveats_retained(candidate_path):
     for token in ('DATA.GOV.HK', 'hk-emsd-emsd1-meels-listed-models', '每週更新',
                   'BigGo', 'PricesAPI', 'Price.com.hk', 'LIHKG', '缺價標「待查」'):
         assert token in html, f'來源／價格快照限制資訊唔可以遺失：{token}'
+
+
+@pytest.mark.parametrize('priced', [0, 2])
+def test_hero_counts_filtered_prices(browser, candidate_path, priced):
+    # Exercise both an excluded legacy snapshot and a populated retail snapshot.
+    html = candidate_path.read_text(encoding='utf-8')
+    marker = 'const ALL = MODELS.concat(EMSD_EXTRA);'
+    assert html.count(marker) == 1
+    setup = marker + f"ALL.forEach((m,i) => m.price = i < {priced} ? '$2,500起' : null);"
+    pg = browser.new_page()
+    try:
+        pg.route('**/*', lambda route: route.fulfill(
+            status=200, content_type='text/html', body=html.replace(marker, setup))
+            if route.request.resource_type == 'document' else route.abort())
+        pg.goto('http://127.0.0.1/hero-fixture')
+        assert pg.locator('#statPrice').inner_text() == str(priced)
+    finally:
+        pg.close()
