@@ -170,7 +170,7 @@ def test_provider_query_scoped_before_dispatch(monkeypatch, tmp_path):
     assert other == [model + ' 全新 冷氣機']
 
 
-def test_query_uses_only_verified_product_language(tmp_path, monkeypatch):
+def test_query_is_model_only_even_with_prior_offer(tmp_path, monkeypatch):
     snapshot = tmp_path / 'biggo_prices.json'
     snapshot.write_text(json.dumps({
         'MS-24HRF8E': {'matchedTitle': '全新未開封 變頻冷暖分體機 MS-24HRF8E'},
@@ -179,7 +179,7 @@ def test_query_uses_only_verified_product_language(tmp_path, monkeypatch):
         'AC-9999': {'matchedTitle': '全新 AC-9998 窗口機'},
     }))
     monkeypatch.setattr(fetch_biggo, 'OUT_PATH', str(snapshot))
-    assert fetch_biggo.unit_search_query('MS-24HRF8E') == 'MS-24HRF8E 全新'
+    assert fetch_biggo.unit_search_query('MS-24HRF8E') == 'MS-24HRF8E'
     for model in ('MS-12CRF1B', 'AC-1234', 'AC-9999', 'AC-9998'):
         assert fetch_biggo.unit_search_query(model) == model
     snapshot.write_text('{}')

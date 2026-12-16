@@ -575,7 +575,8 @@ def load_emsd_models():
             item.update(reviewed['sourceEvidence']['fields'])
             item['remote'] = '✅'
             item['specSource'] = reviewed['sourceEvidence']['url']
-        item['quoteAmounts'] = verified_amounts(biggo.get(model), model)
+        item['quoteAmounts'] = verified_amounts(biggo.get(model), model, installed=False)
+        item['installedAmounts'] = verified_amounts(biggo.get(model), model, installed=True)
         assign_status(item, blacklist)
         out.append(item)
     priced = sum(1 for m in out if snapshot_amount(m.get('price')) is not None)
@@ -631,7 +632,8 @@ def build_html():
         else:
             m['price_official'] = False
             m['price'] = None
-        m['quoteAmounts'] = verified_amounts(biggo.get(m['model']), m['model'])
+        m['quoteAmounts'] = verified_amounts(biggo.get(m['model']), m['model'], installed=False)
+        m['installedAmounts'] = verified_amounts(biggo.get(m['model']), m['model'], installed=True)
         assign_status(m, blacklist)
 
     models_json = script_safe_json(MODELS)

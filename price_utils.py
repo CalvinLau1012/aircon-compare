@@ -150,6 +150,8 @@ _BUNDLED = re.compile(
     r'\b(?:with|includes?|including)\s+(?:(?:a|free|original|standard|wireless)\s+)*'
     r'(?:remote(?:\s+control)?|installation)\b(?!\s+(?:only|kit|fee|case|service|voucher))', re.I)
 _EXCLUDE_MORE = re.compile(
+    r'(?<!未)拆封|(?<!未)開過|(?<!未)開盒|已開|試用|試機品|样品|陳列|翻新|返修|瑕疵|清貨樣辦|樣辦|展品|外觀損|展示|拆售|淨安裝|單安裝|'
+    r'\b(?:ex[ -]?display|repaired|refurb|returned|outlet sample|unsealed|opened|damaged|renewed|second[ -]?hand)\b|'
     r'2手|貳手|已用|已安裝|裝過|用開|使用中|曾裝|再生機|示範機|試用機|試過|拆屋|'
     r'只剩|只賣|只供|只限包裝|包裝盒|空盒|紙箱|安裝人工|安裝工料|安裝服務|'
     r'安裝支撐|支撐架|底架|冷凝器|蒸發器|散熱器|滾筒|接水碟|背板|'
@@ -168,7 +170,7 @@ def _facts_compatible(row):
                 'new', 'brand new', 'brand-new', '全新', '全新行貨', '全新行货',
                 'newcondition', 'https://schema.org/newcondition'):
             return False
-        if name in ('used', 'isused', 'refurbished', 'isrefurbished', 'secondhand',
+        if name in ('isoffline', 'isexpired', 'isnotfound', 'ismultipleproduct', 'used', 'isused', 'refurbished', 'isrefurbished', 'secondhand',
                     'issecondhand', 'preowned', 'ispreowned') and token not in ('false', '0', 'no'):
             return False
         if name in ('isnew', 'isbrandnew') and token not in ('true', '1', 'yes'):
@@ -182,15 +184,28 @@ def new_unit(title, model, row):
     return unit_rejection(title, model, row) is None
 
 
+RETAIL = frozenset(('hk_mall_hktvmall', 'hk_ec_fortress', 'hk_ec_yoho',
+                    'hk_ec_hksuning', 'hk_ec_pricerite', 'hk_ec_cyeshop'))
+RESALE = re.compile(r'(?:^|_)(?:bid|auction|used|resale|secondhand)(?:_|$)|carousell|dcfever|facebook|ebay', re.I)
+INSTALL = re.compile(r'(?<!不)(?:包|連|含|附送|送|加|[+])\s*(?:窗口機|分體機)?(?:基本|標準|普通|免費)?安裝|(?:with|includes?|free|[+])\s*(?:free )?(?:standard |basic )?installation', re.I)
+
+
+def includes_install(title):
+    return bool(INSTALL.search(unicodedata.normalize('NFKC', title).translate(_DESCRIPTION_MAP)))
+
+
 def unit_rejection(title, model, row):
-    """Only an explicit condition for a single, identifiable appliance qualifies."""
+    """Trusted retailers can omit the condition. Negative evidence always wins."""
     if not isinstance(title, str) or not _facts_compatible(row):
         return 'invalid-facts'
     t = unicodedata.normalize('NFKC', title).strip()
     description = _CJK_GAP.sub('', t.translate(_DESCRIPTION_MAP))
     if not model_in_title(t, model):
         return 'different-model'
-    if not NEW.search(description):
+    source = row.get('nindex', '')
+    if not isinstance(source, str) or RESALE.search(source):
+        return 'resale-channel'
+    if source not in RETAIL and not NEW.search(description):
         return 'new-unconfirmed'
     if not UNIT.search(description) or t.endswith('...'):
         return 'incomplete-title'
@@ -214,28 +229,35 @@ def unit_rejection(title, model, row):
     return None
 
 
-def verified_amounts(row, model):
+def verified_amounts(row, model, *, installed=None):
     """Recheck each offer independently. Never infer prices between endpoints."""
     if not _facts_compatible(row) or not isinstance(row.get('quotes'), list):
         return []
     amounts = []
+    seen = set()
     for offer in row['quotes']:
         if not isinstance(offer, dict) or not new_unit(offer.get('matchedTitle'), model, offer):
             continue
         if 'nindex' in offer and not re.fullmatch(r'hk_\S+', str(offer['nindex'])):
             continue
         amount = num_price(offer.get('amount'))
-        if amount is not None:
+        bundled = includes_install(offer['matchedTitle'])
+        key = (offer.get('nindex'), amount, bundled)
+        if amount is not None and key not in seen and (installed is None or installed == bundled):
+            seen.add(key)
             amounts.append(amount)
     return sorted(amounts)
 
 
 def verified_price(row, model):
     if isinstance(row, dict) and 'quotes' in row:
-        return format_price_range(verified_amounts(row, model)) or None
+        plain = verified_amounts(row, model, installed=False)
+        return format_price_range(plain or verified_amounts(row, model, installed=True)) or None
     if not isinstance(row, dict) or not new_unit(row.get('matchedTitle'), model, row):
         return None
     if 'nindex' in row and not re.fullmatch(r'hk_\S+', str(row['nindex'])):
+        return None
+    if not NEW.search(unicodedata.normalize('NFKC', row['matchedTitle'])):
         return None
     amount = snapshot_amount(row.get('price'))
     if amount is None:

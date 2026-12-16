@@ -25,14 +25,13 @@ import random
 import sys
 import threading
 import time
-from functools import lru_cache
 import urllib.request
 import urllib.error
 import urllib.parse
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from crawl_utils import norm_model, load_models, canonical_model_key, load_brand_lookup
-from price_utils import num_price as _num_price, new_unit, model_excerpt, unit_search_query as default_unit_query
+from price_utils import num_price as _num_price, model_excerpt
 from batch_utils import (PRICE_BATCH_DAYS, load_meta, get_batch_todo)
 from model_lifecycle import (load_blacklist, filter_active, plan_record_results,
                              plan_revive, compute_effects)
@@ -325,22 +324,7 @@ def _wait_pace():
         _sleep_abortable(wait)
 
 
-@lru_cache(maxsize=1)
-def _query_snapshot(path, modified, size):
-    # The snapshot is immutable during a batch. Invalidate after replacement.
-    return _load_snapshot_readonly()
-
-
 def unit_search_query(model):
-    try:
-        stat = os.stat(OUT_PATH)
-    except OSError:
-        return model.strip()
-    previous = _query_snapshot(OUT_PATH, stat.st_mtime_ns, stat.st_size).get(model)
-    if isinstance(previous, dict):
-        title = previous.get('matchedTitle')
-        if new_unit(title, model, previous):
-            return default_unit_query(model) if '冷氣機' in title else f'{model.strip()} 全新'
     return model.strip()
 
 
@@ -481,15 +465,19 @@ def _extract_price(data, model):
         if not p:
             reasons['invalid-price'] += 1
             continue
+        if len(title) > 200:
+            reasons['long-title'] += 1
+            continue
         matched.append({'price': p, 'excerpt': model_excerpt(title, nm, limit=200),
                         'nindex': nindex[:64]})
     print('BigGo offers', json.dumps(dict(model=nm, accepted=len(matched),
                                          rejected=dict(reasons)), sort_keys=True))
     if not matched:
         return None
-    prices = [m['price'] for m in matched]
+    primary = [m for m in matched if not price_utils.includes_install(m['excerpt'])] or matched
+    prices = [m['price'] for m in primary]
     lo, hi = min(prices), max(prices)
-    cheapest = min(matched, key=lambda m: m['price'])
+    cheapest = min(primary, key=lambda m: m['price'])
     price = f'${lo:,}-{hi:,}' if hi > lo else f'${lo:,}起'
     entry = {
         'price': price,
