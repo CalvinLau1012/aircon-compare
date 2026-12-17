@@ -12,6 +12,7 @@
 checkout 冇 `pricesapi_prices.json`（亦冇 workflow 使用 `fetch_pricesapi.py`）。
 Price.com.hk 抓取早前已因 Cloudflare anti-bot 放棄，舊快照係歷史後備，唔會因此重啟。
 """
+from decimal import Decimal, InvalidOperation
 import re
 import unicodedata
 
@@ -98,6 +99,7 @@ def excluded_offer(title):
 
 
 # Six-digit display contract. Larger values require manual verification.
+MIN_QUOTE = 1_200
 MAX_QUOTE = 999_999
 
 
@@ -110,7 +112,7 @@ def snapshot_amount(value):
     if not match:
         return None
     lo, hi = (int((part or match[1]).replace(',', '')) for part in match.groups())
-    return lo if 0 < lo <= hi <= MAX_QUOTE else None
+    return lo if MIN_QUOTE <= lo <= hi <= MAX_QUOTE else None
 
 
 NEW = re.compile(r'全新|原封未開|未開封|(?<![a-z])brand[ -]?new(?![a-z])|(?<![a-z])new(?![a-z]|[ -]*(?:model|series|design|version|style|generation|territories|york))', re.I)
@@ -152,6 +154,9 @@ _BUNDLED = re.compile(
 _EXCLUDE_MORE = re.compile(
     r'(?<!未)拆封|(?<!未)開過|(?<!未)開盒|已開|試用|試機品|样品|陳列|翻新|返修|瑕疵|清貨樣辦|樣辦|展品|外觀損|展示|拆售|淨安裝|單安裝|'
     r'\b(?:ex[ -]?display|repaired|refurb|returned|outlet sample|unsealed|opened|damaged|renewed|second[ -]?hand)\b|'
+    r'安裝架|電源線|顯示板|膠蓋|窗框|防滴水膠墊|地腳膠|導風板|風向板|風向葉|水泵|傳感器|'
+    r'樣板|示範品|用了[半一二三四五六七八九十0-9]|九[一二三四五六七八九]新|(?<![0-9])9[0-9]新|舊貨|'
+    r'\b(?:pre[ -]?loved|for repair|power cord|mounting frame|control panel|air deflector)\b|'
     r'2手|貳手|已用|已安裝|裝過|用開|使用中|曾裝|再生機|示範機|試用機|試過|拆屋|'
     r'只剩|只賣|只供|只限包裝|包裝盒|空盒|紙箱|安裝人工|安裝工料|安裝服務|'
     r'安裝支撐|支撐架|底架|冷凝器|蒸發器|散熱器|滾筒|接水碟|背板|'
@@ -266,15 +271,21 @@ def verified_price(row, model):
     return f'${amount:,}起' if '-' in row['price'] else row['price']
 
 
-def num_price(p):
-    """價錢轉 int；非數值/非正數回 None"""
-    if isinstance(p, bool):
+def raw_amount(value):
+    """Validate provider syntax separately from the minimum retail price."""
+    if isinstance(value, bool):
         return None
     try:
-        v = int(round(float(p)))
-    except (TypeError, ValueError, OverflowError):
+        amount = Decimal(str(value))
+    except (ValueError, InvalidOperation):
         return None
-    return v if 0 < v <= MAX_QUOTE else None
+    return amount if amount.is_finite() and 0 < amount <= MAX_QUOTE else None
+
+
+def num_price(p):
+    """Filter each HKD offer before rounding it for display."""
+    amount = raw_amount(p)
+    return round(amount) if amount is not None and amount >= MIN_QUOTE else None
 
 
 def currency_code(v):

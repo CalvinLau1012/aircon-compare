@@ -463,7 +463,8 @@ def _extract_price(data, model):
             continue
         p = _num_price(it.get('price'))
         if not p:
-            reasons['invalid-price'] += 1
+            reason = 'invalid-price' if price_utils.raw_amount(it.get('price')) is None else 'below-minimum'
+            reasons[reason] += 1
             continue
         matched.append({'price': p, 'excerpt': model_excerpt(title, nm, limit=200),
                         'nindex': nindex[:64]})
@@ -585,7 +586,7 @@ def _invalid_offer(item):
     title, shop = item.get('title'), item.get('nindex')
     return (not isinstance(title, str) or not title.strip()
             or not isinstance(shop, str) or not shop.strip() or shop.strip() == 'hk_'
-            or _num_price(item.get('price')) is None)
+            or price_utils.raw_amount(item.get('price')) is None)
 
 
 def _search_tri_state(model):
