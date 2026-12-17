@@ -91,18 +91,21 @@ def test_normalize_brand():
 
 
 def test_best_price_priority():
-    pricesapi = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$100'}}
-    biggo = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$200'}}
-    gemini = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$300'}}
-    prices = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$400'}}
+    pricesapi = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$2100'}}
+    biggo = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$2200'}}
+    gemini = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$2300'}}
+    prices = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$2400'}}
     # BigGo 主力 > PricesAPI 核心驗收/後備 > Gemini > Price 舊快照
-    assert generate_html.best_price('RA-10RF', pricesapi, biggo, gemini, prices) == '$200'
-    assert generate_html.best_price('RA-10RF', pricesapi, {}, gemini, prices) == '$100'
-    assert generate_html.best_price('RA-10RF', {}, {}, gemini, prices) == '$300'
-    assert generate_html.best_price('RA-10RF', {}, {}, {}, prices) == '$400'
+    assert generate_html.best_price('RA-10RF', pricesapi, biggo, gemini, prices) == '$2200'
+    assert generate_html.best_price('RA-10RF', pricesapi, {}, gemini, prices) == '$2100'
+    assert generate_html.best_price('RA-10RF', {}, {}, gemini, prices) == '$2300'
+    assert generate_html.best_price('RA-10RF', {}, {}, {}, prices) == '$2400'
     assert generate_html.best_price('RA-10RF', {}, {}, {}, {}) is None
     # 兼容舊 3 參數簽名（BigGo, Gemini, Price）
-    assert generate_html.best_price('RA-10RF', biggo, gemini, prices) == '$200'
+    assert generate_html.best_price('RA-10RF', biggo, gemini, prices) == '$2200'
+    too_low = {'RA-10RF': {'matchedTitle': '全新 RA-10RF 窗口機', 'price': '$1199'}}
+    assert generate_html.best_price('RA-10RF', pricesapi, too_low, gemini, prices) == '$2100'
+    assert generate_html.best_price('RA-10RF', too_low, too_low, too_low, too_low) is None
 
 
 # ---------- model_lifecycle ----------
