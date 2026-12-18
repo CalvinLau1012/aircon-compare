@@ -199,6 +199,41 @@ def includes_install(title):
     return bool(INSTALL.search(unicodedata.normalize('NFKC', title).translate(_DESCRIPTION_MAP)))
 
 
+def rejection_evidence(row, reason):
+    """Local audit details for the first failed gate. Never copied into price rows."""
+    if reason == 'invalid-facts':
+        return sorted(k for k, value in row.items() if not _facts_compatible({k: value}))
+    if reason == 'excluded-product':
+        description = unicodedata.normalize('NFKC', row['title']).translate(_DESCRIPTION_MAP)
+        remaining = _BUNDLED.sub(' ', _CJK_GAP.sub('', description))
+        return sorted({m.group() for pattern in (UNSUITABLE, _EXCLUDE_MORE, ACC_RE,
+                                                 ACC_EXTRA_RE, NON_UNIT)
+                       for m in pattern.finditer(remaining)})
+    return []
+
+
+def _without_pair_label(text, start, model):
+    """Only discount one leading retail label before an exact catalogue pair."""
+    parts = unicodedata.normalize('NFKC', str(model)).upper().split('/')
+    if len(parts) != 2:
+        return text[:start]
+    indoor, outdoor = map(norm_title, parts)
+    prefix = text[:start]
+    if (len(indoor) < 4 or len(outdoor) < 4 or indoor == outdoor
+            or not all(re.search('[A-Z]', x) and re.search('[0-9]', x)
+                       for x in (indoor, outdoor))):
+        return prefix
+    labels = {parts[0].strip(), indoor}
+    if (re.fullmatch(r'(?:G(?:SC|IH|IC)\d{2}UZ|GSAF\d{2}DB)E', indoor)
+            and outdoor == indoor[:-1] + 'C'):
+        labels.add(indoor[:-1])
+    if re.fullmatch(r'42QHE\d{3}VS', indoor) and outdoor == '38' + indoor[2:]:
+        labels.add('42/' + outdoor)
+    # Keep the brand, description and every other code for ambiguity checks.
+    labels = '|'.join(map(re.escape, sorted(labels)))
+    return re.sub(r'^(三菱重工\s+)?(?:' + labels + r')(?=\s)', r'\1', prefix, count=1)
+
+
 def unit_rejection(title, model, row):
     """Trusted retailers can omit the condition. Negative evidence always wins."""
     if not isinstance(title, str) or not _facts_compatible(row):
@@ -227,7 +262,7 @@ def unit_rejection(title, model, row):
     if span is None:
         return 'different-model'
     start, end, text = span
-    rest = text[:start] + ' ' + text[end:]
+    rest = _without_pair_label(text, start, model) + ' ' + text[end:]
     rest = re.sub(r'(?<![A-Z0-9])(?:R32|R410A|\d+(?:\.\d+)?(?:BTU|HP|KW|HZ|V))(?![A-Z0-9])', '', rest)
     if re.search(r'[A-Z][-_.]?\d|\d[-_.]?[A-Z]|/\s*\d{3,}', rest):
         return 'ambiguous-model'
