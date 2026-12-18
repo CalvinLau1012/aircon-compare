@@ -42,7 +42,7 @@ def classify(model, data):
     for index, decision in enumerate(decisions):
         decision['row'] = index
         if 'reason' in decision:
-            decision['evidence'] = rejection_evidence(rows[index], decision['reason'])
+            decision['evidence'] = rejection_evidence(rows[index], decision['reason'], model)
     valid = fetch._valid_search_payload(data)
     outcome = ('invalid-response' if not valid else 'empty' if not rows else
                'priced' if any('price' in d for d in decisions) else 'all-rejected')

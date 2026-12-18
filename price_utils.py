@@ -144,13 +144,18 @@ _DESCRIPTION_MAP = str.maketrans({
     '净':'淨', '后':'後', '仅':'僅', '旧':'舊', '换':'換', '装':'裝', '开':'開',
     '过':'過', '陈':'陳', '样':'樣', '维':'維', '护':'護', '适':'適', '体':'體',
     '壳':'殼', '轮':'輪', '预':'預', '订':'訂', '发':'發', '撑':'撐',
+    '无':'無', '挂':'掛',
     '盘':'盤', '标':'標', '连':'連', '费':'費', '门':'門', '洁':'潔', '线':'線',
 })
 _CJK_GAP = re.compile(r'(?<=[\u3400-\u9fff0-9])[\s·.\-_/\u200b-\u200d]+(?=[\u3400-\u9fff])')
+_REMOTE_FEATURE = re.compile(r'(?<=分體機)\s*\[(冷暖|淨冷)遙控型\]')
 _BUNDLED = re.compile(
-    r'(?:附送?|連同|連|隨機附|配備|含|包)(?:原裝|無線)?[遙搖]控器?(?![套殼架])|'
+    # Do not backtrack from 遙控器套 to 遙控 or from remote control case to remote.
+    r'(?:附送?|連同|連|隨機附|配備|含|包)(?:原裝)?(?:無線)?[遙搖]控器?'
+    r'(?!器|\s*(?:[套殼架型]|保護|防塵|收納|矽膠|膠套|掛架|支架|底座|專用|電池|配件|替換|更換|單售|only\b))|'
     r'\b(?:with|includes?|including)\s+(?:(?:a|free|original|standard|wireless)\s+)*'
-    r'(?:remote(?:\s+control)?|installation)\b(?!\s+(?:only|kit|fee|case|service|voucher))', re.I)
+    r'(?:remote(?:\s+control)?(?!\s+control\b)|installation)\b'
+    r'(?!\s+(?:only|kit|fee|case|cover|holder|sleeve|service|voucher))', re.I)
 _EXCLUDE_MORE = re.compile(
     r'(?<!未)拆封|(?<!未)開過|(?<!未)開盒|已開|試用|試機品|样品|陳列|翻新|返修|瑕疵|清貨樣辦|樣辦|展品|外觀損|展示|拆售|淨安裝|單安裝|'
     r'\b(?:ex[ -]?display|repaired|refurb|returned|outlet sample|unsealed|opened|damaged|renewed|second[ -]?hand)\b|'
@@ -199,13 +204,29 @@ def includes_install(title):
     return bool(INSTALL.search(unicodedata.normalize('NFKC', title).translate(_DESCRIPTION_MAP)))
 
 
-def rejection_evidence(row, reason):
+def _screen_product(description, model):
+    """Mask features only for exclusion checks. Keep the original for identity and storage."""
+    if '遙控型' in description:
+        pair = unicodedata.normalize('NFKC', str(model or '')).upper().split('/')
+        if len(pair) == 2:
+            indoor, outdoor = map(norm_title, pair)
+            span = _find_model_span(description, model)
+            if (span and indoor != outdoor and all(len(part) >= 4 and re.search('[A-Z]', part)
+                                                    and re.search('[0-9]', part)
+                                                    for part in (indoor, outdoor))):
+                start, end, text = span
+                if list(map(norm_title, text[start:end].split('/'))) == [indoor, outdoor]:
+                    description = _REMOTE_FEATURE.sub(r' [\1]', description, count=1)
+    return _BUNDLED.sub(' ', description)
+
+
+def rejection_evidence(row, reason, model=None):
     """Local audit details for the first failed gate. Never copied into price rows."""
     if reason == 'invalid-facts':
         return sorted(k for k, value in row.items() if not _facts_compatible({k: value}))
     if reason == 'excluded-product':
         description = unicodedata.normalize('NFKC', row['title']).translate(_DESCRIPTION_MAP)
-        remaining = _BUNDLED.sub(' ', _CJK_GAP.sub('', description))
+        remaining = _screen_product(_CJK_GAP.sub('', description), model)
         return sorted({m.group() for pattern in (UNSUITABLE, _EXCLUDE_MORE, ACC_RE,
                                                  ACC_EXTRA_RE, NON_UNIT)
                        for m in pattern.finditer(remaining)})
@@ -251,7 +272,7 @@ def unit_rejection(title, model, row):
         return 'incomplete-title'
     # Only remove a positively bundled extra. A standalone remote/installation
     # (or other disqualifying language anywhere in the title) remains excluded.
-    remaining = _BUNDLED.sub(' ', description)
+    remaining = _screen_product(description, model)
     if (UNSUITABLE.search(remaining) or _EXCLUDE_MORE.search(remaining)
             or not is_ac_title(remaining, model)):
         return 'excluded-product'
