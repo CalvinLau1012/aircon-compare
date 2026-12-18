@@ -1,7 +1,6 @@
 import io
 import json
 import stat
-import urllib.error
 import pytest
 import fetch_biggo as f
 import price_utils as p
@@ -53,6 +52,9 @@ def test_raw_and_replay(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(f, 'SEARCH_OBSERVER', observer)
     monkeypatch.setattr(f, '_get_access_token', lambda **kw: 'test-secret')
     monkeypatch.delenv(f.BIGGO_TEST_MODE_ENV, raising=False)
+    monkeypatch.setattr(f, '_TOKEN', {'value': 'test-secret', 'expires': 0})
+    monkeypatch.delenv('BIGGO_CLIENT_ID', raising=False)
+    monkeypatch.delenv('BIGGO_CLIENT_SECRET', raising=False)
     data = dict(list=[row(), row(amount=1199.99), row('SRK25DDH1 遙控器'), row(isUsed=True),
                       row('SRK35DDH1'), row('SRK25DDH1 二手'), dict(row(), nindex='hk_bid_carousell')])
     raw = json.dumps(data, ensure_ascii=False, indent=2).encode()
@@ -90,6 +92,9 @@ def test_no_credential_or_retry(tmp_path, monkeypatch):
     obs = Observation(tmp_path/'private', 'rev')
     monkeypatch.setattr(f, 'SEARCH_OBSERVER', obs)
     monkeypatch.delenv(f.BIGGO_TEST_MODE_ENV, raising=False)
+    monkeypatch.setattr(f, '_TOKEN', {'value': 'test-secret', 'expires': 0})
+    monkeypatch.delenv('BIGGO_CLIENT_ID', raising=False)
+    monkeypatch.delenv('BIGGO_CLIENT_SECRET', raising=False)
     monkeypatch.setattr(f, '_get_access_token', lambda **kw: 'mock')
     raw = b'{"list": [], "access_token": "sensitive"}'
     calls = []

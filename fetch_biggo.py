@@ -386,7 +386,9 @@ def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, 
             resp = urllib.request.urlopen(req, timeout=timeout)
             LAST_RESPONSE_RECEIVED = True
             LAST_HTTP_STATUS = getattr(resp, 'status', 200)
-            data = json.loads(resp.read().decode('utf-8', 'ignore'))
+            status = getattr(resp, 'status', 200)
+            raw = resp.read()
+            data = json.loads(raw.decode('utf-8', 'ignore'))
             return data, True
         except urllib.error.HTTPError as e:
             LAST_RESPONSE_RECEIVED = True
