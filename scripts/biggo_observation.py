@@ -36,6 +36,17 @@ def _safe(raw, data):
     return not any(s and (s.encode() in raw or s in text) for s in secrets)
 
 
+def response_summary(data, rows):
+    """Record provider hints privately. Counts and suggestions cannot validate an offer."""
+    def count(key):
+        value = data.get(key)
+        return value if type(value) is int and value >= 0 else None
+
+    suggested = data.get('is_suggest_query')
+    return dict(returned=len(rows), reportedTotal=count('total'), reportedPages=count('total_page'),
+                suggestedQuery=suggested if type(suggested) is bool else None)
+
+
 def classify(model, data):
     rows = data.get('list') if isinstance(data, dict) else None
     decisions = fetch.offer_decisions(data, model) if isinstance(rows, list) else []
@@ -47,7 +58,8 @@ def classify(model, data):
     outcome = ('invalid-response' if not valid else 'empty' if not rows else
                'priced' if any('price' in d for d in decisions) else 'all-rejected')
     return dict(valid=valid, outcome=outcome, decisions=decisions,
-                review=fetch.spread_reviews(decisions))
+                review=fetch.spread_reviews(decisions),
+                response=response_summary(data, rows) if isinstance(rows, list) else None)
 
 
 class Observation:

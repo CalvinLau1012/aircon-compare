@@ -331,7 +331,11 @@ def _wait_pace():
 
 
 def unit_search_query(model):
-    return model.strip()
+    # The provider rewrote these RS/RU pairs to unrelated searches. Only the
+    # retrieval key changes. Matching still requires both catalogue codes.
+    model = model.strip()
+    match = re.fullmatch(r'RS-(TS(?:12|18)R|(?:BU|LZ)(?:9|12|18)DK)\s*/\s*RU-\1', model)
+    return 'Rasonic RS-' + match[1] if match else model
 
 
 def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, timeout=20,

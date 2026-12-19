@@ -149,6 +149,12 @@ _DESCRIPTION_MAP = str.maketrans({
 })
 _CJK_GAP = re.compile(r'(?<=[\u3400-\u9fff0-9])[\s·.\-_/\u200b-\u200d]+(?=[\u3400-\u9fff])')
 _REMOTE_FEATURE = re.compile(r'(?<=分體機)\s*\[(冷暖|淨冷)遙控型\]')
+_WINDOW_UNIT = re.compile(r'窗口(?:式)?(?:冷氣|空調)機')
+# A rating between the exact model and the window-unit description is not a suffix.
+_WINDOW_HP = re.compile(r'-(?:3/4|[1-3](?:\.5)?)匹-?窗口(?:式)?(?:冷氣|空調)機')
+_WINDOW_GAS = re.compile(
+    r'(?<![A-Z0-9])R32(?:環保)?雪種(?=窗口|定頻|變頻|\s*[(\[])', re.I)
+
 _BUNDLED = re.compile(
     # Do not backtrack from 遙控器套 to 遙控 or from remote control case to remote.
     r'(?:附送?|連同|連|隨機附|配備|含|包)(?:原裝)?(?:無線)?[遙搖]控器?'
@@ -206,6 +212,10 @@ def includes_install(title):
 
 def _screen_product(description, model):
     """Mask features only for exclusion checks. Keep the original for identity and storage."""
+    if _WINDOW_UNIT.search(description):
+        description = re.sub(r'(?<=淨冷)遙控(?=窗口式冷氣機)', ' ', description, count=1)
+        if not re.search(r'加注|充填|補充|加雪種|雪種費|雪種罐|補漏|灌注|加R32|補R32', description):
+            description = _WINDOW_GAS.sub('R32 ', description, count=1)
     if '遙控型' in description:
         pair = unicodedata.normalize('NFKC', str(model or '')).upper().split('/')
         if len(pair) == 2:
@@ -245,13 +255,16 @@ def _without_pair_label(text, start, model):
                        for x in (indoor, outdoor))):
         return prefix
     labels = {parts[0].strip(), indoor}
-    if (re.fullmatch(r'(?:G(?:SC|IH|IC)\d{2}UZ|GSAF\d{2}DB)E', indoor)
+    if (re.fullmatch(r'(?:G(?:SC|IH|IC|IMC)\d{2}UZ|GSAF\d{2}DB)E', indoor)
             and outdoor == indoor[:-1] + 'C'):
         labels.add(indoor[:-1])
     if re.fullmatch(r'42QHE\d{3}VS', indoor) and outdoor == '38' + indoor[2:]:
         labels.add('42/' + outdoor)
     # Keep the brand, description and every other code for ambiguity checks.
     labels = '|'.join(map(re.escape, sorted(labels)))
+    if indoor.startswith('RAK') and outdoor == 'RAC' + indoor[3:]:
+        prefix = re.sub(r'^HITACHI\s*日立\s+', '', prefix, count=1)
+        prefix = re.sub(r'纖巧型\(\d{3}\s*MM\)', '纖巧型', prefix, count=1)
     return re.sub(r'^(三菱重工\s+)?(?:' + labels + r')(?=\s)', r'\1', prefix, count=1)
 
 
@@ -283,7 +296,12 @@ def unit_rejection(title, model, row):
     if span is None:
         return 'different-model'
     start, end, text = span
-    rest = _without_pair_label(text, start, model) + ' ' + text[end:]
+    suffix = text[end:]
+    # One parenthesised repeat of the same window model, never another SKU.
+    if '/' not in model and _WINDOW_UNIT.search(text):
+        repeat = re.escape(norm_title(model)) + '|' + re.escape(str(model).strip().upper())
+        suffix = re.sub(rf'(?:\((?:{repeat})\)|\[(?:{repeat})\])$', '', suffix, count=1)
+    rest = _without_pair_label(text, start, model) + ' ' + suffix
     rest = re.sub(r'(?<![A-Z0-9])(?:R32|R410A|\d+(?:\.\d+)?(?:BTU|HP|KW|HZ|V))(?![A-Z0-9])', '', rest)
     if re.search(r'[A-Z][-_.]?\d|\d[-_.]?[A-Z]|/\s*\d{3,}', rest):
         return 'ambiguous-model'
@@ -392,7 +410,8 @@ def _find_model_span(title, model):
                 and start >= 2 and _ASCII_ALNUM_RE.fullmatch(safe[start - 2]):
             continue
         if end < len(safe) and safe[end] in _MODEL_BLOCK_SEP \
-                and end + 1 < len(safe) and _ASCII_ALNUM_RE.fullmatch(safe[end + 1]):
+                and end + 1 < len(safe) and _ASCII_ALNUM_RE.fullmatch(safe[end + 1]) \
+                and not _WINDOW_HP.match(text, end):
             continue
         return start, end, text
     return None
