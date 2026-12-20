@@ -172,7 +172,7 @@
     "schemaVersion": 1,
     "kind": "aircon-official-coverage-observation",
     "decision": "queue-kept-pending-coverage",
-    "observedAt": "2026-12-19T19:57:48Z",
+    "observedAt": "2026-12-20T20:16:19Z",
     "observedAtKind": "batch-attempt",
     "stage": 1,
     "targetScoped": true,
@@ -1005,13 +1005,13 @@
             "MITSUBISHIHEAVY": 2
           },
           "targetsFound": [],
-          "sourceAcquiredAt": "2026-12-19T19:58:01Z",
+          "sourceAcquiredAt": "2026-12-20T20:16:34Z",
           "sourceAcquiredAtKind": "verified-official-fetch",
           "cataloguePagesFromCache": 0,
-          "catalogueObservedAt": "2026-12-19T19:57:48Z"
+          "catalogueObservedAt": "2026-12-20T20:16:19Z"
         },
         "staged": {
-          "sha256": "sha256:c52f02eb79f0ee28c3f7b977e8a9c6a573529f6d010788c3d39423b95aeb564f",
+          "sha256": "sha256:77198d23e4ac49f9426c7b226d8d09fd05bc09c5dae63054a3ab4c1289af4174",
           "size": 8158,
           "validJson": true,
           "evidenceModels": [
@@ -1052,8 +1052,8 @@
       }
     ],
     "previousSnapshot": null,
-    "identityHash": "sha256:43bf412832d588572f934ed992bb84f466d902048c9ea505e5b22ad9c085442f"
+    "identityHash": "sha256:44bccf7ee11b6dca66e5bb7f751aa69c7c5547f45b362f7d831b19678fca1d3b"
   },
-  "generatedAt": "2026-12-19T19:57:48Z",
+  "generatedAt": "2026-12-20T20:16:19Z",
   "source": "run_official_batch.py"
 }
