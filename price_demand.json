@@ -1313,9 +1313,72 @@
       "key": "白朗|BWC12FV",
       "model": "BWC12FV",
       "status": "pending"
+    },
+    {
+      "brand": "海爾",
+      "evidence": [],
+      "firstSeen": "2026-12-21",
+      "firstSeenAt": "2026-12-21T23:14:00Z",
+      "key": "HAIER|HSU10VTK21",
+      "model": "HSU-10VTK21",
+      "status": "pending"
+    },
+    {
+      "brand": "海爾",
+      "evidence": [],
+      "firstSeen": "2026-12-21",
+      "firstSeenAt": "2026-12-21T23:14:00Z",
+      "key": "HAIER|HSU13VTK21",
+      "model": "HSU-13VTK21",
+      "status": "pending"
+    },
+    {
+      "brand": "海爾",
+      "evidence": [],
+      "firstSeen": "2026-12-21",
+      "firstSeenAt": "2026-12-21T23:14:00Z",
+      "key": "HAIER|HSU19VTK21",
+      "model": "HSU-19VTK21",
+      "status": "pending"
+    },
+    {
+      "brand": "海爾",
+      "evidence": [],
+      "firstSeen": "2026-12-21",
+      "firstSeenAt": "2026-12-21T23:14:00Z",
+      "key": "HAIER|HSU25VTH21",
+      "model": "HSU-25VTH21",
+      "status": "pending"
+    },
+    {
+      "brand": "美的",
+      "evidence": [],
+      "firstSeen": "2026-12-21",
+      "firstSeenAt": "2026-12-21T23:14:00Z",
+      "key": "MIDEA|MW07CRF8F",
+      "model": "MW-07CRF8F",
+      "status": "pending"
+    },
+    {
+      "brand": "美的",
+      "evidence": [],
+      "firstSeen": "2026-12-21",
+      "firstSeenAt": "2026-12-21T23:14:00Z",
+      "key": "MIDEA|MW09CRF8F",
+      "model": "MW-09CRF8F",
+      "status": "pending"
+    },
+    {
+      "brand": "美的",
+      "evidence": [],
+      "firstSeen": "2026-12-21",
+      "firstSeenAt": "2026-12-21T23:14:00Z",
+      "key": "MIDEA|MW12CRF8F",
+      "model": "MW-12CRF8F",
+      "status": "pending"
     }
   ],
   "kind": "aircon-price-demand",
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12T08:23:09Z"
+  "updatedAt": "2026-12-21T23:14:01Z"
 }
