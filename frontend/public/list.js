@@ -57,10 +57,12 @@ function renderList(){
     const id=m.brand+'|'+m.model;
     const on=selected.has(id);
     const amounts = m.quoteAmounts || [];
-    const offers = amounts.length > 1
-      ? '<details class="unit-offers"><summary><span>全新整機報價</span> (' + amounts.length +
-        ')</summary>' + amounts.map(n => '<div>HK$' + esc(n.toLocaleString('en-US')) + '</div>').join('') + '</details>'
+    const installed = m.installedAmounts || [];
+    const group = (label, values) => values.length
+      ? '<details class="unit-offers"><summary><span>' + label + '</span> (' + values.length +
+        ')</summary>' + values.map(n => '<div>HK$' + esc(n.toLocaleString('en-US')) + '</div>').join('') + '</details>'
       : '';
+    const offers = group('整機參考價', amounts) + group('包安裝報價', installed);
     const priceHtml = m.price
       ? `<a class="plink" href="${gsearch(m)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(m.price)} 🔍</a>`
       : `<a class="plink" href="${gsearch(m)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔍 搜價</a>`;
@@ -75,7 +77,7 @@ function renderList(){
       <input type="checkbox" ${on?'checked':''} onchange="toggle('${esc(id)}',this)">
       <span class="info">
         <span class="name">${esc(m.brand)} ${esc(m.model)}</span><br>
-        <span class="tag">${mountTxt}${modeTxt}${esc(m.hp||'?匹')} · ${esc(m.btu)} BTU · ${esc(m.type)} · ${energyTxt} ${remoteTxt}${statusTxt}${extra}· ${priceHtml}</span>
+        <span class="tag">${mountTxt}${modeTxt}${esc(m.hp||'?匹')} · ${esc(m.btu)} BTU · ${esc(m.type)} · ${energyTxt} ${remoteTxt}${statusTxt}${extra}· ${priceHtml}${!amounts.length && installed.length ? '<small>包安裝報價</small>' : ''}</span>
         ${offers}
       </span>
       <span class="badge">${wifiBadge} ${energyTxt}</span>

@@ -575,13 +575,46 @@ def load_emsd_models():
             item.update(reviewed['sourceEvidence']['fields'])
             item['remote'] = '✅'
             item['specSource'] = reviewed['sourceEvidence']['url']
-        item['quoteAmounts'] = verified_amounts(biggo.get(model), model)
+        item['quoteAmounts'] = verified_amounts(biggo.get(model), model, installed=False)
+        item['installedAmounts'] = verified_amounts(biggo.get(model), model, installed=True)
         assign_status(item, blacklist)
         out.append(item)
     priced = sum(1 for m in out if snapshot_amount(m.get('price')) is not None)
     sized = sum(1 for m in out if m['size'])
     print(f'EMSD 型號 {len(out)} 個 · {priced} 個有價 · {sized} 個有尺寸')
     return out
+
+
+
+def apply_registered_energy(models, path=None):
+    """Use finite, unambiguous values from the current energy register."""
+    import csv
+    import math
+    path = path or os.path.join(BASE, 'emsd_空調能源標籤.csv')
+    if not os.path.isfile(path):
+        return
+    grouped = {}
+    with open(path, encoding='utf-8-sig', newline='') as stream:
+        for row in csv.reader(stream):
+            if len(row) >= 8 and row[1].strip() != '型號':
+                key = canonical_model_key(normalize_brand(row[0]), row[1].strip())
+                grouped.setdefault(key, []).append(row)
+    for model in models:
+        key = canonical_model_key(model['brand'], model['model'])
+        matches = grouped.get(key, [])
+        if len(matches) != 1:
+            if matches:
+                model['energy_pending'] = 'multiple-registrations'
+            continue
+        row = matches[0]
+        for field, value in zip(('kwh', 'kw', 'cspf'), row[5:8]):
+            try:
+                number = float(value.strip().replace(',', ''))
+            except ValueError:
+                continue
+            if math.isfinite(number) and number > 0:
+                model[field] = value.strip()
+        model['energy_registrations'] = [row[2]]
 
 
 def build_html():
@@ -631,9 +664,11 @@ def build_html():
         else:
             m['price_official'] = False
             m['price'] = None
-        m['quoteAmounts'] = verified_amounts(biggo.get(m['model']), m['model'])
+        m['quoteAmounts'] = verified_amounts(biggo.get(m['model']), m['model'], installed=False)
+        m['installedAmounts'] = verified_amounts(biggo.get(m['model']), m['model'], installed=True)
         assign_status(m, blacklist)
 
+    apply_registered_energy(MODELS)
     models_json = script_safe_json(MODELS)
     emsd_json = script_safe_json(emsd_models)
     fields_json = script_safe_json(COMPARE_FIELDS)

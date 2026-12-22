@@ -12,6 +12,7 @@
 checkout 冇 `pricesapi_prices.json`（亦冇 workflow 使用 `fetch_pricesapi.py`）。
 Price.com.hk 抓取早前已因 Cloudflare anti-bot 放棄，舊快照係歷史後備，唔會因此重啟。
 """
+from decimal import Decimal, InvalidOperation
 import re
 import unicodedata
 
@@ -98,6 +99,7 @@ def excluded_offer(title):
 
 
 # Six-digit display contract. Larger values require manual verification.
+MIN_QUOTE = 1_200
 MAX_QUOTE = 999_999
 
 
@@ -110,13 +112,13 @@ def snapshot_amount(value):
     if not match:
         return None
     lo, hi = (int((part or match[1]).replace(',', '')) for part in match.groups())
-    return lo if 0 < lo <= hi <= MAX_QUOTE else None
+    return lo if MIN_QUOTE <= lo <= hi <= MAX_QUOTE else None
 
 
 NEW = re.compile(r'全新|原封未開|未開封|(?<![a-z])brand[ -]?new(?![a-z])|(?<![a-z])new(?![a-z]|[ -]*(?:model|series|design|version|style|generation|territories|york))', re.I)
 UNIT = re.compile(r'冷氣機|窗口機|分體機|空調機?|air[ -]?conditioner\b', re.I)
 UNSUITABLE = re.compile(
-    r'二手|中古|翻新|翻修|陳列|展示|樣[品機]|開箱|已拆|已開封|開封品|二手機|二手貨|九成新|自用|拆封品|拆機|舊機|曾用|使用過|用過|'
+    r'二手|中古|翻新|翻修|陳列|展示|樣[品機]|(?<!未)開箱|已拆|已開封|開封品|二手機|二手貨|九成新|自用|拆封品|拆機|舊機|曾用|使用過|用過|'
     r'近新|成半?新|[0-9一二三四五六七八九]成|使用痕|少用|用咗|用左|曾使用|已使用|自取拆卸|拆自|拆下|'
     r'外殼|外壳|內膽|底盤|底座|葉片|出風板|風輪|風機馬達|電子板|控制板|控制器|面板|感應器|'
     r'隔塵|隔尘|濾芯|滤芯|網罩|防水套|排風管|排氣管|窗封|清潔|洗機|安裝券|優惠券|現金券|禮券|'
@@ -142,14 +144,30 @@ _DESCRIPTION_MAP = str.maketrans({
     '净':'淨', '后':'後', '仅':'僅', '旧':'舊', '换':'換', '装':'裝', '开':'開',
     '过':'過', '陈':'陳', '样':'樣', '维':'維', '护':'護', '适':'適', '体':'體',
     '壳':'殼', '轮':'輪', '预':'預', '订':'訂', '发':'發', '撑':'撐',
+    '无':'無', '挂':'掛',
     '盘':'盤', '标':'標', '连':'連', '费':'費', '门':'門', '洁':'潔', '线':'線',
 })
 _CJK_GAP = re.compile(r'(?<=[\u3400-\u9fff0-9])[\s·.\-_/\u200b-\u200d]+(?=[\u3400-\u9fff])')
+_REMOTE_FEATURE = re.compile(r'(?<=分體機)\s*\[(冷暖|淨冷)遙控型\]')
+_WINDOW_UNIT = re.compile(r'窗口(?:式)?(?:冷氣|空調)機')
+# A rating between the exact model and the window-unit description is not a suffix.
+_WINDOW_HP = re.compile(r'-(?:3/4|[1-3](?:\.5)?)匹-?窗口(?:式)?(?:冷氣|空調)機')
+_WINDOW_GAS = re.compile(
+    r'(?<![A-Z0-9])R32(?:環保)?雪種(?=窗口|定頻|變頻|\s*[(\[])', re.I)
+
 _BUNDLED = re.compile(
-    r'(?:附送?|連同|連|隨機附|配備|含|包)(?:原裝|無線)?[遙搖]控器?(?![套殼架])|'
+    # Do not backtrack from 遙控器套 to 遙控 or from remote control case to remote.
+    r'(?:附送?|連同|連|隨機附|配備|含|包)(?:原裝)?(?:無線)?[遙搖]控器?'
+    r'(?!器|\s*(?:[套殼架型]|保護|防塵|收納|矽膠|膠套|掛架|支架|底座|專用|電池|配件|替換|更換|單售|only\b))|'
     r'\b(?:with|includes?|including)\s+(?:(?:a|free|original|standard|wireless)\s+)*'
-    r'(?:remote(?:\s+control)?|installation)\b(?!\s+(?:only|kit|fee|case|service|voucher))', re.I)
+    r'(?:remote(?:\s+control)?(?!\s+control\b)|installation)\b'
+    r'(?!\s+(?:only|kit|fee|case|cover|holder|sleeve|service|voucher))', re.I)
 _EXCLUDE_MORE = re.compile(
+    r'(?<!未)拆封|(?<!未)開過|(?<!未)開盒|已開|試用|試機品|样品|陳列|翻新|返修|瑕疵|清貨樣辦|樣辦|展品|外觀損|展示|拆售|淨安裝|單安裝|'
+    r'\b(?:ex[ -]?display|repaired|refurb|returned|outlet sample|unsealed|opened|damaged|renewed|second[ -]?hand)\b|'
+    r'安裝架|電源線|顯示板|膠蓋|窗框|防滴水膠墊|地腳膠|導風板|風向板|風向葉|水泵|傳感器|'
+    r'樣板|示範品|用了[半一二三四五六七八九十0-9]|九[一二三四五六七八九]新|(?<![0-9])9[0-9]新|舊貨|'
+    r'\b(?:pre[ -]?loved|for repair|power cord|mounting frame|control panel|air deflector)\b|'
     r'2手|貳手|已用|已安裝|裝過|用開|使用中|曾裝|再生機|示範機|試用機|試過|拆屋|'
     r'只剩|只賣|只供|只限包裝|包裝盒|空盒|紙箱|安裝人工|安裝工料|安裝服務|'
     r'安裝支撐|支撐架|底架|冷凝器|蒸發器|散熱器|滾筒|接水碟|背板|'
@@ -168,7 +186,7 @@ def _facts_compatible(row):
                 'new', 'brand new', 'brand-new', '全新', '全新行貨', '全新行货',
                 'newcondition', 'https://schema.org/newcondition'):
             return False
-        if name in ('used', 'isused', 'refurbished', 'isrefurbished', 'secondhand',
+        if name in ('isoffline', 'isexpired', 'isnotfound', 'ismultipleproduct', 'used', 'isused', 'refurbished', 'isrefurbished', 'secondhand',
                     'issecondhand', 'preowned', 'ispreowned') and token not in ('false', '0', 'no'):
             return False
         if name in ('isnew', 'isbrandnew') and token not in ('true', '1', 'yes'):
@@ -179,53 +197,146 @@ def _facts_compatible(row):
 
 
 def new_unit(title, model, row):
-    """Only an explicit condition for a single, identifiable appliance qualifies."""
+    return unit_rejection(title, model, row) is None
+
+
+RETAIL = frozenset(('hk_mall_hktvmall', 'hk_ec_fortress', 'hk_ec_yoho',
+                    'hk_ec_hksuning', 'hk_ec_pricerite', 'hk_ec_cyeshop'))
+RESALE = re.compile(r'(?:^|_)(?:bid|auction|used|resale|secondhand)(?:_|$)|carousell|dcfever|facebook|ebay', re.I)
+INSTALL = re.compile(r'(?<!不)(?:包|連|含|附送|送|加|[+])\s*(?:窗口機|分體機)?(?:基本|標準|普通|免費)?安裝|(?:with|includes?|free|[+])\s*(?:free )?(?:standard |basic )?installation', re.I)
+
+
+def includes_install(title):
+    return bool(INSTALL.search(unicodedata.normalize('NFKC', title).translate(_DESCRIPTION_MAP)))
+
+
+def _screen_product(description, model):
+    """Mask features only for exclusion checks. Keep the original for identity and storage."""
+    if _WINDOW_UNIT.search(description):
+        description = re.sub(r'(?<=淨冷)遙控(?=窗口式冷氣機)', ' ', description, count=1)
+        if not re.search(r'加注|充填|補充|加雪種|雪種費|雪種罐|補漏|灌注|加R32|補R32', description):
+            description = _WINDOW_GAS.sub('R32 ', description, count=1)
+    if '遙控型' in description:
+        pair = unicodedata.normalize('NFKC', str(model or '')).upper().split('/')
+        if len(pair) == 2:
+            indoor, outdoor = map(norm_title, pair)
+            span = _find_model_span(description, model)
+            if (span and indoor != outdoor and all(len(part) >= 4 and re.search('[A-Z]', part)
+                                                    and re.search('[0-9]', part)
+                                                    for part in (indoor, outdoor))):
+                start, end, text = span
+                if list(map(norm_title, text[start:end].split('/'))) == [indoor, outdoor]:
+                    description = _REMOTE_FEATURE.sub(r' [\1]', description, count=1)
+    return _BUNDLED.sub(' ', description)
+
+
+def rejection_evidence(row, reason, model=None):
+    """Local audit details for the first failed gate. Never copied into price rows."""
+    if reason == 'invalid-facts':
+        return sorted(k for k, value in row.items() if not _facts_compatible({k: value}))
+    if reason == 'excluded-product':
+        description = unicodedata.normalize('NFKC', row['title']).translate(_DESCRIPTION_MAP)
+        remaining = _screen_product(_CJK_GAP.sub('', description), model)
+        return sorted({m.group() for pattern in (UNSUITABLE, _EXCLUDE_MORE, ACC_RE,
+                                                 ACC_EXTRA_RE, NON_UNIT)
+                       for m in pattern.finditer(remaining)})
+    return []
+
+
+def _without_pair_label(text, start, model):
+    """Only discount one leading retail label before an exact catalogue pair."""
+    parts = unicodedata.normalize('NFKC', str(model)).upper().split('/')
+    if len(parts) != 2:
+        return text[:start]
+    indoor, outdoor = map(norm_title, parts)
+    prefix = text[:start]
+    if (len(indoor) < 4 or len(outdoor) < 4 or indoor == outdoor
+            or not all(re.search('[A-Z]', x) and re.search('[0-9]', x)
+                       for x in (indoor, outdoor))):
+        return prefix
+    labels = {parts[0].strip(), indoor}
+    if (re.fullmatch(r'(?:G(?:SC|IH|IC|IMC)\d{2}UZ|GSAF\d{2}DB)E', indoor)
+            and outdoor == indoor[:-1] + 'C'):
+        labels.add(indoor[:-1])
+    if re.fullmatch(r'42QHE\d{3}VS', indoor) and outdoor == '38' + indoor[2:]:
+        labels.add('42/' + outdoor)
+    # Keep the brand, description and every other code for ambiguity checks.
+    labels = '|'.join(map(re.escape, sorted(labels)))
+    if indoor.startswith('RAK') and outdoor == 'RAC' + indoor[3:]:
+        prefix = re.sub(r'^HITACHI\s*日立\s+', '', prefix, count=1)
+        prefix = re.sub(r'纖巧型\(\d{3}\s*MM\)', '纖巧型', prefix, count=1)
+    return re.sub(r'^(三菱重工\s+)?(?:' + labels + r')(?=\s)', r'\1', prefix, count=1)
+
+
+def unit_rejection(title, model, row):
+    """Trusted retailers can omit the condition. Negative evidence always wins."""
     if not isinstance(title, str) or not _facts_compatible(row):
-        return False
+        return 'invalid-facts'
     t = unicodedata.normalize('NFKC', title).strip()
     description = _CJK_GAP.sub('', t.translate(_DESCRIPTION_MAP))
-    if not NEW.search(description) or not UNIT.search(description) or t.endswith('...'):
-        return False
+    if not model_in_title(t, model):
+        return 'different-model'
+    source = row.get('nindex', '')
+    if not isinstance(source, str) or RESALE.search(source):
+        return 'resale-channel'
+    if source not in RETAIL and not NEW.search(description):
+        return 'new-unconfirmed'
+    if not UNIT.search(description) or t.endswith('...'):
+        return 'incomplete-title'
     # Only remove a positively bundled extra. A standalone remote/installation
     # (or other disqualifying language anywhere in the title) remains excluded.
-    remaining = _BUNDLED.sub(' ', description)
+    remaining = _screen_product(description, model)
     if (UNSUITABLE.search(remaining) or _EXCLUDE_MORE.search(remaining)
             or not is_ac_title(remaining, model)):
-        return False
+        return 'excluded-product'
     sides = set(re.findall(r'\b(indoor|outdoor)[\s_-]+unit\b', description.lower()))
     if len(sides) == 1 or re.search(r'\b(?:indoor|outdoor)[\s_-]+unit[\s_-]+only\b', description, re.I):
-        return False
+        return 'single-unit'
     span = _find_model_span(t, model)
     if span is None:
-        return False
+        return 'different-model'
     start, end, text = span
-    rest = text[:start] + ' ' + text[end:]
+    suffix = text[end:]
+    # One parenthesised repeat of the same window model, never another SKU.
+    if '/' not in model and _WINDOW_UNIT.search(text):
+        repeat = re.escape(norm_title(model)) + '|' + re.escape(str(model).strip().upper())
+        suffix = re.sub(rf'(?:\((?:{repeat})\)|\[(?:{repeat})\])$', '', suffix, count=1)
+    rest = _without_pair_label(text, start, model) + ' ' + suffix
     rest = re.sub(r'(?<![A-Z0-9])(?:R32|R410A|\d+(?:\.\d+)?(?:BTU|HP|KW|HZ|V))(?![A-Z0-9])', '', rest)
-    return not re.search(r'[A-Z][-_.]?\d|\d[-_.]?[A-Z]|/\s*\d{3,}', rest)
+    if re.search(r'[A-Z][-_.]?\d|\d[-_.]?[A-Z]|/\s*\d{3,}', rest):
+        return 'ambiguous-model'
+    return None
 
 
-def verified_amounts(row, model):
+def verified_amounts(row, model, *, installed=None):
     """Recheck each offer independently. Never infer prices between endpoints."""
     if not _facts_compatible(row) or not isinstance(row.get('quotes'), list):
         return []
     amounts = []
+    seen = set()
     for offer in row['quotes']:
         if not isinstance(offer, dict) or not new_unit(offer.get('matchedTitle'), model, offer):
             continue
         if 'nindex' in offer and not re.fullmatch(r'hk_\S+', str(offer['nindex'])):
             continue
         amount = num_price(offer.get('amount'))
-        if amount is not None:
+        bundled = includes_install(offer['matchedTitle'])
+        key = (offer.get('nindex'), amount, bundled)
+        if amount is not None and key not in seen and (installed is None or installed == bundled):
+            seen.add(key)
             amounts.append(amount)
     return sorted(amounts)
 
 
 def verified_price(row, model):
     if isinstance(row, dict) and 'quotes' in row:
-        return format_price_range(verified_amounts(row, model)) or None
+        plain = verified_amounts(row, model, installed=False)
+        return format_price_range(plain or verified_amounts(row, model, installed=True)) or None
     if not isinstance(row, dict) or not new_unit(row.get('matchedTitle'), model, row):
         return None
     if 'nindex' in row and not re.fullmatch(r'hk_\S+', str(row['nindex'])):
+        return None
+    if not NEW.search(unicodedata.normalize('NFKC', row['matchedTitle'])):
         return None
     amount = snapshot_amount(row.get('price'))
     if amount is None:
@@ -234,15 +345,21 @@ def verified_price(row, model):
     return f'${amount:,}起' if '-' in row['price'] else row['price']
 
 
-def num_price(p):
-    """價錢轉 int；非數值/非正數回 None"""
-    if isinstance(p, bool):
+def raw_amount(value):
+    """Validate provider syntax separately from the minimum retail price."""
+    if isinstance(value, bool):
         return None
     try:
-        v = int(round(float(p)))
-    except (TypeError, ValueError, OverflowError):
+        amount = Decimal(str(value))
+    except (ValueError, InvalidOperation):
         return None
-    return v if 0 < v <= MAX_QUOTE else None
+    return amount if amount.is_finite() and 0 < amount <= MAX_QUOTE else None
+
+
+def num_price(p):
+    """Filter each HKD offer before rounding it for display."""
+    amount = raw_amount(p)
+    return round(amount) if amount is not None and amount >= MIN_QUOTE else None
 
 
 def currency_code(v):
@@ -293,7 +410,8 @@ def _find_model_span(title, model):
                 and start >= 2 and _ASCII_ALNUM_RE.fullmatch(safe[start - 2]):
             continue
         if end < len(safe) and safe[end] in _MODEL_BLOCK_SEP \
-                and end + 1 < len(safe) and _ASCII_ALNUM_RE.fullmatch(safe[end + 1]):
+                and end + 1 < len(safe) and _ASCII_ALNUM_RE.fullmatch(safe[end + 1]) \
+                and not _WINDOW_HP.match(text, end):
             continue
         return start, end, text
     return None

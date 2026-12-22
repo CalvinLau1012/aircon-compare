@@ -15,6 +15,8 @@ BigGo 香港格價價錢快照抓取（官方 JSON API）
 - batch_utils：prices_meta 讀取、批次切片 get_batch_todo（網絡階段零寫入）
 """
 import base64
+from collections import Counter
+import price_utils
 import json
 import math
 import os
@@ -23,14 +25,13 @@ import random
 import sys
 import threading
 import time
-from functools import lru_cache
 import urllib.request
 import urllib.error
 import urllib.parse
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from crawl_utils import norm_model, load_models, canonical_model_key, load_brand_lookup
-from price_utils import num_price as _num_price, new_unit, model_excerpt, unit_search_query as default_unit_query
+from price_utils import num_price as _num_price, model_excerpt
 from batch_utils import (PRICE_BATCH_DAYS, load_meta, get_batch_todo)
 from model_lifecycle import (load_blacklist, filter_active, plan_record_results,
                              plan_revive, compute_effects)
@@ -116,7 +117,13 @@ def get_abort_check():
     return _ABORT_CHECK
 
 
+# Only an explicitly configured private worker supplies a recorder.
+SEARCH_OBSERVER = None
+
+
 def _reserve(kind):
+    if SEARCH_OBSERVER is not None and SEARCH_OBSERVER.failed:
+        raise BigGoAbortedError('observation unavailable')
     """每個真正 outbound 請求前：先查 abort，再向 limiter reserve。"""
     if _ABORT_CHECK is not None and _ABORT_CHECK():
         raise BigGoAbortedError('lease lost／abort：停止新 BigGo 請求')
@@ -323,23 +330,12 @@ def _wait_pace():
         _sleep_abortable(wait)
 
 
-@lru_cache(maxsize=1)
-def _query_snapshot(path, modified, size):
-    # The snapshot is immutable during a batch. Invalidate after replacement.
-    return _load_snapshot_readonly()
-
-
 def unit_search_query(model):
-    try:
-        stat = os.stat(OUT_PATH)
-    except OSError:
-        return default_unit_query(model)
-    previous = _query_snapshot(OUT_PATH, stat.st_mtime_ns, stat.st_size).get(model)
-    if isinstance(previous, dict):
-        title = previous.get('matchedTitle')
-        if new_unit(title, model, previous) and '冷氣機' not in title:
-            return f'{model.strip()} 全新'
-    return default_unit_query(model)
+    # The provider rewrote these RS/RU pairs to unrelated searches. Only the
+    # retrieval key changes. Matching still requires both catalogue codes.
+    model = model.strip()
+    match = re.fullmatch(r'RS-(TS(?:12|18)R|(?:BU|LZ)(?:9|12|18)DK)\s*/\s*RU-\1', model)
+    return 'Rasonic RS-' + match[1] if match else model
 
 
 def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, timeout=20,
@@ -366,6 +362,7 @@ def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, 
         return None, False
     for attempt in range(max(1, int(max_attempts))):
         retry_wait = None
+        sent, status, raw, data = False, None, None, None
         try:
             if use_cooldown:
                 _wait_cooldown()
@@ -389,14 +386,18 @@ def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, 
             req = urllib.request.Request(API_URL.format(q=urllib.parse.quote(unit_search_query(model), safe='')), headers=headers)
             _reserve('search')
             _bump_stats('search')
+            sent = True
             resp = urllib.request.urlopen(req, timeout=timeout)
             LAST_RESPONSE_RECEIVED = True
             LAST_HTTP_STATUS = getattr(resp, 'status', 200)
-            data = json.loads(resp.read().decode('utf-8', 'ignore'))
+            status = getattr(resp, 'status', 200)
+            raw = resp.read()
+            data = json.loads(raw.decode('utf-8', 'ignore'))
             return data, True
         except urllib.error.HTTPError as e:
             LAST_RESPONSE_RECEIVED = True
             LAST_HTTP_STATUS = e.code
+            status = e.code
             if e.code in (401, 403):
                 LAST_AUTH_FACT = 'failed'
             LAST_SEARCH_REASON = ('auth' if e.code in (401, 403)
@@ -442,6 +443,10 @@ def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, 
         except Exception:
             LAST_SEARCH_REASON = 'transport'
             retry_wait = 3 * (attempt + 1)
+        finally:
+            # Outside transport retries. A storage failure must never resend a search.
+            if sent and SEARCH_OBSERVER is not None:
+                SEARCH_OBSERVER.record(model, attempt + 1, status, raw, data)
         if retry_wait is not None and sleep_on_error:
             try:
                 _sleep_abortable(retry_wait)
@@ -449,6 +454,42 @@ def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, 
                 print(f'  ⏹️ abort：停止新請求（{model}）；當網絡錯誤，唔會再排隊', flush=True)
                 return None, False
     return None, False
+
+
+def offer_decisions(data, model):
+    """One decision per source row, in input order, including duplicates."""
+    nm = norm_model(model)
+    decisions = []
+    for it in (data or {}).get('list', []):
+        if not isinstance(it, dict) or not isinstance(it.get('title'), str) or len(nm) < 4:
+            decisions.append({'reason': 'invalid-row'})
+            continue
+        title = it['title'].strip()
+        reason = price_utils.unit_rejection(title, model, it)
+        nindex = it.get('nindex') or ''
+        if not reason and (not isinstance(nindex, str) or not re.fullmatch(r'hk_\S+', nindex)):
+            reason = 'not-hk'
+        if not reason:
+            price = _num_price(it.get('price'))
+            if not price:
+                reason = 'invalid-price' if price_utils.raw_amount(it.get('price')) is None else 'below-minimum'
+        if reason:
+            decisions.append({'reason': reason})
+        else:
+            decisions.append({'price': price, 'excerpt': model_excerpt(title, nm, limit=200),
+                              'nindex': nindex[:64]})
+    return decisions
+
+
+def spread_reviews(decisions):
+    """Flag outliers without altering quotes or comparing unlike installation terms."""
+    reviews = []
+    for installed in (False, True):
+        amounts = [d['price'] for d in decisions if 'price' in d and
+                   price_utils.includes_install(d['excerpt'] or '') == installed]
+        if amounts and max(amounts) > 2 * min(amounts):
+            reviews.append(dict(installed=installed, low=min(amounts), high=max(amounts)))
+    return reviews
 
 
 def _extract_price(data, model):
@@ -460,27 +501,19 @@ def _extract_price(data, model):
     加該欄，唔會聲稱有 identity 證據。
     """
     nm = norm_model(model)
-    matched = []
-    for it in (data or {}).get('list', []):
-        if not isinstance(it, dict) or not isinstance(it.get('title'), str):
-            continue
-        title = it['title'].strip()
-        # 共用過濾規則（同 PricesAPI 一套）：型號精確匹配 + 冷氣關鍵字 + 排除配件
-        if len(nm) < 4 or not new_unit(title, nm, it):
-            continue
-        # 只收香港商戶（排除 us_bid_aliexpress 等外國平台撞名產品）
-        nindex = it.get('nindex') or ''
-        if not isinstance(nindex, str) or not re.fullmatch(r'hk_\S+', nindex):
-            continue
-        p = _num_price(it.get('price'))
-        if p:
-            matched.append({'price': p, 'excerpt': model_excerpt(title, nm, limit=200),
-                            'nindex': nindex[:64]})
+    decisions = offer_decisions(data, model)
+    matched = [item for item in decisions if 'price' in item]
+    reasons = Counter(item['reason'] for item in decisions if 'reason' in item)
+    print('BigGo offers', json.dumps(dict(model=nm, accepted=len(matched),
+                                         rejected=dict(reasons)), sort_keys=True))
+    for review in spread_reviews(decisions):
+        print('BigGo spread review', json.dumps(dict(model=nm, **review), sort_keys=True))
     if not matched:
         return None
-    prices = [m['price'] for m in matched]
+    primary = [m for m in matched if not price_utils.includes_install(m["excerpt"] or "")] or matched
+    prices = [m['price'] for m in primary]
     lo, hi = min(prices), max(prices)
-    cheapest = min(matched, key=lambda m: m['price'])
+    cheapest = min(primary, key=lambda m: m['price'])
     price = f'${lo:,}-{hi:,}' if hi > lo else f'${lo:,}起'
     entry = {
         'price': price,
@@ -591,7 +624,7 @@ def _invalid_offer(item):
     title, shop = item.get('title'), item.get('nindex')
     return (not isinstance(title, str) or not title.strip()
             or not isinstance(shop, str) or not shop.strip() or shop.strip() == 'hk_'
-            or _num_price(item.get('price')) is None)
+            or price_utils.raw_amount(item.get('price')) is None)
 
 
 def _search_tri_state(model):

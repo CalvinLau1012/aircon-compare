@@ -153,7 +153,7 @@ def extract_prices(data, model):
             continue
         title = cand['title'].strip() if isinstance(cand.get('title'), str) else ''
         # 型號精確匹配 + 冷氣關鍵字 + 配件排除（共用 price_utils 規則）
-        if not new_unit(title, nm, cand):
+        if not new_unit(title, model, cand):
             continue
         cand_currency = currency_code(cand.get('currency'))
         source = cand['source'].strip() if isinstance(cand.get('source'), str) else ''
@@ -165,7 +165,7 @@ def extract_prices(data, model):
         for off in offers:
             if not isinstance(off, dict):
                 continue
-            if not new_unit(off.get('title', title), nm, off):
+            if not new_unit(off.get('title', title), model, off):
                 continue
             p = _num_price(off.get('price'))
             cur = currency_code(off.get('currency')) or cand_currency
