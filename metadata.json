@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0.0",
   "version": "1.2.9",
-  "build": "B20261221.288.1",
-  "commit": "7f15f62944c27043b869e17efa238715bf0cd334",
-  "deployTime": "2026-12-21T23:14:33Z",
-  "workflowRunId": "50922202215",
+  "build": "B20261222.289.1",
+  "commit": "9c66877a4082892f953b306c55aa8a7dcc778ca6",
+  "deployTime": "2026-12-22T10:30:42Z",
+  "workflowRunId": "51034089981",
   "deploymentType": "release",
   "datasetDate": "2026-12-22",
   "datasetDateBasis": "retrieval-date-fallback",
@@ -21,7 +21,7 @@
       "lastAcquiredAt": "2026-12-03T16:34:24Z",
       "lastAppliedAt": "2026-12-03T22:41:07Z",
       "lastAppliedDate": "2026-12-03",
-      "lastAttemptAt": "2026-12-21T23:14:30Z",
+      "lastAttemptAt": null,
       "safeReason": "applied",
       "snapshotHash": "sha256:5b3900d0090ddc2da92df59c740e0bb286660dde1703899a4658391bd1fb2e39",
       "snapshotId": "biggo-2026-12-01:7/7-stage7-391bd1fb2e39",
@@ -37,7 +37,7 @@
       "snapshotId": "emsd-2026-12-22-76a371ca8924",
       "status": "ok"
     },
-    "generatedAt": "2026-12-21T23:14:32Z",
+    "generatedAt": "2026-12-22T10:30:41Z",
     "official": {
       "lastAcquiredAt": null,
       "lastAppliedAt": null,
@@ -49,14 +49,14 @@
       "status": "pending"
     },
     "publish": {
-      "build": "B20261221.288.1",
-      "commit": "7f15f62944c27043b869e17efa238715bf0cd334",
+      "build": "B20261222.289.1",
+      "commit": "9c66877a4082892f953b306c55aa8a7dcc778ca6",
       "deployedAt": null,
       "deploymentReceipt": null,
-      "packagedAt": "2026-12-21T23:14:33Z",
+      "packagedAt": "2026-12-22T10:30:42Z",
       "releasePayloadHash": null
     },
     "schemaVersion": 1
   },
-  "releasePayloadHash": "sha256:eaea8099b59a1e6a457a0ce0284dbe5e4210f84e73aa6a79e4deac7fa2594033"
+  "releasePayloadHash": "sha256:4e0cce94a215ed754db30971eeba0050be2eb8973bba78bcba50226e59ee3620"
 }
