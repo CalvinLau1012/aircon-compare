@@ -56,6 +56,7 @@ def test_verified_monthly_wait(monkeypatch, case):
 def test_pending_needs_explicit_current_reply(monkeypatch,tmp_path,case):
     import sync_biggo_completed as sync
     import receive_completed_chain as chain
+    monkeypatch.setattr(chain, 'ROOT', tmp_path)
     monkeypatch.setattr(pc,'cycle_month',lambda:'2027-01')
     monkeypatch.setenv('AIRCON_PRIVATE_USAGE_URL','https://example.invalid')
     monkeypatch.setattr(sync.coord.CoordinatorConfig,'from_env', lambda:None)

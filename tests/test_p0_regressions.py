@@ -77,22 +77,19 @@ def test_blacklist_entries_are_canonical():
 
 def test_discontinued_models_marked_in_page():
     """黑名單型號（含 -／／空格）喺頁面必須標示為停售（改善方案 F-05）"""
-    from crawl_utils import norm_model
+    from crawl_utils import canonical_model_key
     from generate_html import assign_status, load_blacklist
-    with open(os.path.join(BASE, 'model_blacklist.json'), encoding='utf-8') as f:
-        data = json.load(f)
-    keys = list((data.get('models') or {}) if isinstance(data, dict) else data)
-    norm_keys = {norm_model(k.split('|')[-1]) for k in keys}
-    black = load_blacklist()
+    canonical_black, _legacy_black = load_blacklist()
+    black = (canonical_black, _legacy_black)
     found = None
     with open(os.path.join(BASE, 'emsd_空調能源標籤.csv'), encoding='utf-8-sig') as f:
         rows = list(csv.reader(f))[1:]
     for r in rows:
         if len(r) < 15 or r[1].strip() == '型號':
             continue
-        model = r[1].strip()
-        if norm_model(model) in norm_keys and re.search(r'[^A-Za-z0-9]', model):
-            found = (r[0].strip(), model)
+        brand, model = r[0].strip(), r[1].strip()
+        if canonical_model_key(brand, model) in canonical_black and re.search(r'[^A-Za-z0-9]', model):
+            found = (brand, model)
             break
     assert found, '搵唔到黑名單內含符號而 CSV 存在嘅型號（資料可能已改變）'
     item = {'brand': found[0], 'model': found[1]}

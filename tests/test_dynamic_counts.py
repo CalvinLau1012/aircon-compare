@@ -7,6 +7,7 @@
 - registrationCount（EMSD 登記記錄）同 modelCount（canonical product view）
   係兩個唔同概念，顯示層必須分開標示。
 """
+import json
 import os
 import sys
 
@@ -23,6 +24,22 @@ LEGACY_HARDCODED = ('1,927', '1,854')
 def _index_html():
     with open(INDEX, encoding='utf-8') as f:
         return f.read()
+
+
+def _without_embedded_model_data(html):
+    """Ignore current price/model payloads; real prices may equal legacy counts."""
+    for name in ('MODELS', 'EMSD_EXTRA'):
+        marker = f'const {name} = '
+        i = html.find(marker)
+        if i < 0:
+            continue
+        start = i + len(marker)
+        try:
+            _, end = json.JSONDecoder().raw_decode(html[start:])
+        except ValueError:
+            continue
+        html = html[:i] + html[start + end:]
+    return html
 
 
 def _build_time_counts():
@@ -55,8 +72,9 @@ def test_generated_index_counts_match_build_time_snapshot():
     assert f'全量 {regs:,} 筆登記／{models:,} 個 canonical model' in html
     assert f'{regs:,} 筆登記（{models:,} 個型號）' in html
     assert f'全量 {regs:,} 筆登記逐個核實' in html
+    visible = _without_embedded_model_data(html)
     for n in LEGACY_HARDCODED:
-        assert n not in html, f'index.html 仍然有舊硬編數字 {n}（歷史數字只可留喺標明歷史嘅文檔）'
+        assert n not in visible, f'index.html 仍然有舊硬編數字 {n}（歷史數字只可留喺標明歷史嘅文檔）'
 
 
 def test_registration_count_and_model_count_are_distinct_concepts():
