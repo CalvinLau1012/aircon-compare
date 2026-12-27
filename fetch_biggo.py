@@ -332,10 +332,17 @@ def _wait_pace():
 
 def unit_search_query(model):
     # The provider rewrote these RS/RU pairs to unrelated searches. Only the
-    # retrieval key changes. Matching still requires both catalogue codes.
+    # retrieval key changes; identity checks still apply on the returned title.
     model = model.strip()
     match = re.fullmatch(r'RS-(TS(?:12|18)R|(?:BU|LZ)(?:9|12|18)DK)\s*/\s*RU-\1', model)
-    return 'Rasonic RS-' + match[1] if match else model
+    if match:
+        return 'Rasonic RS-' + match[1]
+    indoor = price_utils.split_indoor_model(model)
+    if indoor:
+        return indoor
+    if '/' in model:
+        return re.sub(r'\s*/\s*', ' ', model).strip()
+    return model
 
 
 def _api_search(model, jitter=(0.2, 0.6), *, max_attempts=DEFAULT_MAX_ATTEMPTS, timeout=20,
@@ -476,7 +483,12 @@ def offer_decisions(data, model):
         if reason:
             decisions.append({'reason': reason})
         else:
-            decisions.append({'price': price, 'excerpt': model_excerpt(title, nm, limit=200),
+            excerpt = model_excerpt(title, nm, limit=200)
+            if excerpt is None:
+                indoor = price_utils.split_indoor_model(model)
+                if indoor:
+                    excerpt = model_excerpt(title, norm_model(indoor), limit=200)
+            decisions.append({'price': price, 'excerpt': excerpt,
                               'nindex': nindex[:64]})
     return decisions
 

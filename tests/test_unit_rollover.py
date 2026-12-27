@@ -62,6 +62,8 @@ def test_pending_needs_explicit_current_reply(monkeypatch,tmp_path,case):
     seen=[]
     def request(path, payload):
         seen.append(path)
+        if path == '/recovery':
+            return {'status': 'none'}
         if case=='offline':
             raise TimeoutError()
         if case=='409':
@@ -73,7 +75,7 @@ def test_pending_needs_explicit_current_reply(monkeypatch,tmp_path,case):
     monkeypatch.setattr(store,'request_private',request)
     if case=='empty':
         chain.main()
-        assert seen==['/chain']
+        assert seen==['/chain', '/recovery']
     report=tmp_path/'result.json'
     rc=sync.main(['--report',str(report),'--degraded-exit-zero'])
     data=json.loads(report.read_text())

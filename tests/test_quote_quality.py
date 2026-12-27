@@ -162,12 +162,12 @@ def test_provider_query_scoped_before_dispatch(monkeypatch, tmp_path):
     result = fetch_biggo._api_search(model, use_pace=False, use_cooldown=False)
     assert result == ({'list': []}, True)
     assert len(calls) == 1 and calls[0].get_header('Region') == 'hk'
-    assert calls[0].full_url.endswith('/search/' + urllib.parse.quote(query, safe='') + '/product')
+    assert calls[0].full_url.endswith('/search/' + urllib.parse.quote('TAC-09CHSD', safe='') + '/product')
     assert fetch_biggo.REQUEST_STATS['search'] == 1
     other = []
     monkeypatch.setattr(fetch_pricesapi, '_get', lambda q, k: other.append(q))
     fetch_pricesapi.fetch_pricesapi_price(model, api_key='offline')
-    assert other == [model + ' 全新 冷氣機']
+    assert other == [model]
 
 
 def test_query_is_model_only_even_with_prior_offer(tmp_path, monkeypatch):

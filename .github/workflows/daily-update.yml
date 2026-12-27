@@ -291,6 +291,7 @@ jobs:
         env:
           AIRCON_PRIVATE_USAGE_URL: ${{ secrets.AIRCON_PRIVATE_USAGE_URL }}
           AIRCON_PRIVATE_USAGE_SECRET: ${{ secrets.AIRCON_PRIVATE_USAGE_SECRET }}
+          AIRCON_SKIP_RECOVERY_SYNC: ${{ (github.event.inputs.rebuild_verified_snapshot == 'true' || github.event.inputs.repair_release == 'true') && '1' || '' }}
           AIRCON_BIGGO_COORDINATOR_REPO: ${{ secrets.AIRCON_BIGGO_COORDINATOR_REPO }}
           AIRCON_BIGGO_COORDINATOR_TOKEN: ${{ secrets.AIRCON_BIGGO_COORDINATOR_TOKEN }}
           AIRCON_BIGGO_COORDINATOR_BRANCH: ${{ secrets.AIRCON_BIGGO_COORDINATOR_BRANCH }}

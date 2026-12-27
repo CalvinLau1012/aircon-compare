@@ -87,6 +87,8 @@ def test_hold_rechecks_local_material(monkeypatch, tmp_path, bad):
     calls = []
     def route(path, body):
         calls.append(path)
+        if path == '/recovery':
+            return {'status': 'none'}
         return {'route': 'migration-hold'}
     monkeypatch.setattr(private_price_store, 'request_private', route)
     cycle = '2026-12-01:7/7'
@@ -116,7 +118,8 @@ def test_hold_rechecks_local_material(monkeypatch, tmp_path, bad):
         with pytest.raises(ValueError):
             receiver.main()
         assert not output.exists()
+        assert calls == ['/public-route']
     else:
         receiver.main()
         assert output.read_text() == 'verified_public_basis=true\n'
-    assert calls == ['/public-route']
+        assert calls == ['/public-route', '/recovery']

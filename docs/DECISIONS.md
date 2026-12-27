@@ -172,3 +172,13 @@ BigGo 只對有合資格舊標題的型號沿用原查詢，其餘以原型號�
 比較同一批 141 個回應。兩端對原有合格商品的判定不變，新增 23 筆，按平台、金額及安裝條款去重後增加 17 筆。一般查價有價型號由 52 增至 56，停售覆核有報價由 1 增至 2。原始查價日期、舊批次及覆核收據保留，離線結果另記。
 
 兩款加品牌及室內機型號實測中，樂信 RS-TS12R 返回兩件相關商品，兩者都未列明室外機型號，未採價。樂聲仍返回不同型號。只對第三批曾被改寫成無關搜尋的八個樂信 RS／RU 配對調整單次搜尋字詞，其他型號沿用完整型號。沒有增加每款搜尋次數。以上屬候選驗收，尚未發布網站。
+
+
+### 2026-12-27 HKT · 同步香港零售／分體室內機規則及私人觀察期補充價唯讀拉取
+
+依使用者選擇（選項 1），在保留公開站原有拉取策略（`daily-update.yml` 經 `$AIRCON_PRIVATE_USAGE_URL` 唯讀拉取、`2026-12` `migration-hold`、五個正式 BigGo 鏈結檔不變、`2027-01-01` 正常月度銜接）的前提下：
+
+- 同步 `price_utils.py` 與 `fetch_biggo.py` 的香港零售免關鍵字渠道規則（新增 `hk_ec_jd`）及唯一室內機型號配對規則（排除重疊室內機 `ASW-09B6`），保留原有配件、二手、下架、混合型號與 HK$1,200 下限檢查。
+- 同步 `price_utils.validate_price_recovery()` 及 `scripts/private_price_store.py` 的已驗證唯讀端點 `POST /recovery`（缺檔／已過期／退役標記回 `{"status":"none"}`，竄改／違規回 `409`）。
+- 公開站 `scripts/receive_completed_chain.py` 新增 `sync_price_recovery()`，於 `2026-12` `migration-hold` 及正常路徑拉取並驗證 `price_recovery.json`（769 款觀察期核實全新整機報價，效期至 `2027-01-31`），當遠端回 `none` 或本地檔於離線期間過期時改寫退役標記 JSON（避免觸犯 `stage_artifacts.py` 禁刪檔守則）；`rebuild_verified_snapshot`／`repair_release` 設 `AIRCON_SKIP_RECOVERY_SYNC=1` 跳過拉取。
+- 公開站 `generate_html.py` 的 `load_biggo()` 與 `load_blacklist()` 只在補充檔有效時逐款合併，正式較新 BigGo 報價永遠優先；`scripts/stage_artifacts.py` 把 `price_recovery.json` 納入 `RUNTIME_STATE` 確保 GATE-08 PDF 重建可重現。

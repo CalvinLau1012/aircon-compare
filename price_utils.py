@@ -12,7 +12,10 @@
 checkout 冇 `pricesapi_prices.json`（亦冇 workflow 使用 `fetch_pricesapi.py`）。
 Price.com.hk 抓取早前已因 Cloudflare anti-bot 放棄，舊快照係歷史後備，唔會因此重啟。
 """
+import datetime
 from decimal import Decimal, InvalidOperation
+import hashlib
+import json
 import re
 import unicodedata
 
@@ -133,8 +136,8 @@ UNSUITABLE = re.compile(
 
 
 def unit_search_query(model):
-    # Positive search terms only. Model identity and acquisition keys stay unchanged.
-    return f'{model.strip()} 全新 冷氣機'
+    # Keyword-free retrieval: model identity only.
+    return model.strip()
 
 
 # Normalize descriptions for exclusions. Never normalize away model boundaries.
@@ -157,7 +160,7 @@ _WINDOW_GAS = re.compile(
 
 _BUNDLED = re.compile(
     # Do not backtrack from 遙控器套 to 遙控 or from remote control case to remote.
-    r'(?:附送?|連同|連|隨機附|配備|含|包)(?:原裝)?(?:無線)?[遙搖]控器?'
+    r'(?:附送?|附帶|附有|連同|連|隨機附|配備|含|包|\+)\s*(?:原裝)?(?:無線)?[遙搖]控器?'
     r'(?!器|\s*(?:[套殼架型]|保護|防塵|收納|矽膠|膠套|掛架|支架|底座|專用|電池|配件|替換|更換|單售|only\b))|'
     r'\b(?:with|includes?|including)\s+(?:(?:a|free|original|standard|wireless)\s+)*'
     r'(?:remote(?:\s+control)?(?!\s+control\b)|installation)\b'
@@ -201,7 +204,8 @@ def new_unit(title, model, row):
 
 
 RETAIL = frozenset(('hk_mall_hktvmall', 'hk_ec_fortress', 'hk_ec_yoho',
-                    'hk_ec_hksuning', 'hk_ec_pricerite', 'hk_ec_cyeshop'))
+                    'hk_ec_hksuning', 'hk_ec_pricerite', 'hk_ec_cyeshop',
+                    'hk_ec_jd'))
 RESALE = re.compile(r'(?:^|_)(?:bid|auction|used|resale|secondhand)(?:_|$)|carousell|dcfever|facebook|ebay', re.I)
 INSTALL = re.compile(r'(?<!不)(?:包|連|含|附送|送|加|[+])\s*(?:窗口機|分體機)?(?:基本|標準|普通|免費)?安裝|(?:with|includes?|free|[+])\s*(?:free )?(?:standard |basic )?installation', re.I)
 
@@ -210,12 +214,32 @@ def includes_install(title):
     return bool(INSTALL.search(unicodedata.normalize('NFKC', title).translate(_DESCRIPTION_MAP)))
 
 
+_REFRIGERANT_SERVICE = re.compile(
+    r'加注|充填|補充|加雪種|補雪種|雪種費|雪種罐|補漏|灌注|加R32|補R32|加R410A|補R410A', re.I)
+_REFRIGERANT_FEATURE = re.compile(
+    r'(?<![A-Z0-9])(?:R32|R410A)\s*(?:環保)?雪種|環保雪種', re.I)
+_WHOLE_UNIT_REMOTE = re.compile(
+    r'無[遙搖]控(?:型)?|'
+    r'(?:淨冷|冷暖|抽濕|獨立抽濕|定頻|變頻|Wifi|Wi-Fi|無線|智能|手機|全能)*[遙搖]控(?:型|系列)(?!器)|'
+    r'(?:淨冷|冷暖|抽濕|獨立抽濕|定頻|變頻|Wifi|Wi-Fi|無線)[遙搖]控'
+    r'(?=窗口|分體|視窗|定頻|變頻|淨冷|冷暖|抽濕|附抽濕|空調|冷氣|R32|R410A|\s*[(\[)\]]|$|[,，+])|'
+    r'(?<!單售)(?<!萬用)(?<!配件)(?<!原裝)[遙搖]控'
+    r'(?=窗口|分體|視窗|定頻|變頻|淨冷|冷暖|抽濕|R32|R410A|\d+(?:/\d+)?匹)',
+    re.I)
+_WHOLE_UNIT_TECH = re.compile(
+    r'(?:變頻|逆變器)壓縮機|(?:直流|變頻|無刷|靜音)摩打|'
+    r'(?:上下|左右|廣角|雙|多角度|立體|自動)出風口|'
+    r'舊機一換一|(?:包|連|免費|可|代)?(?:拆走|拆除|清走|回收)舊機|除舊服務',
+    re.I)
+
+
 def _screen_product(description, model):
     """Mask features only for exclusion checks. Keep the original for identity and storage."""
     if _WINDOW_UNIT.search(description):
         description = re.sub(r'(?<=淨冷)遙控(?=窗口式冷氣機)', ' ', description, count=1)
-        if not re.search(r'加注|充填|補充|加雪種|雪種費|雪種罐|補漏|灌注|加R32|補R32', description):
-            description = _WINDOW_GAS.sub('R32 ', description, count=1)
+    if not _REFRIGERANT_SERVICE.search(description):
+        description = _REFRIGERANT_FEATURE.sub(' ', description)
+    description = _WHOLE_UNIT_TECH.sub(' ', description)
     if '遙控型' in description:
         pair = unicodedata.normalize('NFKC', str(model or '')).upper().split('/')
         if len(pair) == 2:
@@ -227,7 +251,10 @@ def _screen_product(description, model):
                 start, end, text = span
                 if list(map(norm_title, text[start:end].split('/'))) == [indoor, outdoor]:
                     description = _REMOTE_FEATURE.sub(r' [\1]', description, count=1)
-    return _BUNDLED.sub(' ', description)
+    # Remove positively bundled extras first so "連遙控器" is masked safely before
+    # feature-word masking checks the remainder.
+    description = _BUNDLED.sub(' ', description)
+    return _WHOLE_UNIT_REMOTE.sub(' ', description)
 
 
 def rejection_evidence(row, reason, model=None):
@@ -268,41 +295,84 @@ def _without_pair_label(text, start, model):
     return re.sub(r'^(三菱重工\s+)?(?:' + labels + r')(?=\s)', r'\1', prefix, count=1)
 
 
+def _strip_same_model(text, model):
+    """Remove additional exact boundary-safe occurrences of the target model only."""
+    current = text
+    for _ in range(4):
+        span = _find_model_span(current, model)
+        if not span:
+            break
+        start, end, normalized = span
+        current = normalized[:start] + ' ' + normalized[end:]
+    return current
+
+
+# Across all 1,680 EMSD models, only ASW-09B6/CAR3 and ASW-09B6/CDR3 share an indoor code.
+AMBIGUOUS_SPLIT_INDOORS = frozenset(('ASW09B6',))
+
+
+def split_indoor_model(model):
+    """Return the indoor unit code for a split pair only when it uniquely maps in EMSD."""
+    parts = unicodedata.normalize('NFKC', str(model or '')).split('/')
+    if len(parts) != 2:
+        return None
+    raw_indoor, raw_outdoor = parts[0].strip(), parts[1].strip()
+    indoor, outdoor = norm_title(raw_indoor), norm_title(raw_outdoor)
+    if (len(indoor) < 4 or len(outdoor) < 4 or indoor == outdoor
+            or indoor in AMBIGUOUS_SPLIT_INDOORS):
+        return None
+    if not (re.search('[A-Z]', indoor) and re.search('[0-9]', indoor)):
+        return None
+    return raw_indoor
+
+
 def unit_rejection(title, model, row):
-    """Trusted retailers can omit the condition. Negative evidence always wins."""
+    """Trusted retailers can omit positive keywords and outdoor code for unique split indoors."""
     if not isinstance(title, str) or not _facts_compatible(row):
         return 'invalid-facts'
     t = unicodedata.normalize('NFKC', title).strip()
     description = _CJK_GAP.sub('', t.translate(_DESCRIPTION_MAP))
-    if not model_in_title(t, model):
-        return 'different-model'
     source = row.get('nindex', '')
     if not isinstance(source, str) or RESALE.search(source):
         return 'resale-channel'
-    if source not in RETAIL and not NEW.search(description):
+    is_retail = source in RETAIL
+    matched_target = model
+    if not model_in_title(t, model):
+        indoor = split_indoor_model(model) if is_retail else None
+        if indoor and model_in_title(t, indoor):
+            matched_target = indoor
+        else:
+            return 'different-model'
+    if not is_retail and not NEW.search(description):
         return 'new-unconfirmed'
-    if not UNIT.search(description) or t.endswith('...'):
+    if not is_retail and (not UNIT.search(description) or t.endswith('...')):
         return 'incomplete-title'
-    # Only remove a positively bundled extra. A standalone remote/installation
-    # (or other disqualifying language anywhere in the title) remains excluded.
-    remaining = _screen_product(description, model)
-    if (UNSUITABLE.search(remaining) or _EXCLUDE_MORE.search(remaining)
+    # Only remove positively bundled extras and whole-unit feature words.
+    # Standalone accessories, services, and disqualifying language stay excluded.
+    remaining = _screen_product(description, matched_target)
+    if is_retail:
+        if (UNSUITABLE.search(remaining) or _EXCLUDE_MORE.search(remaining)
+                or ACC_RE.search(remaining) or ACC_EXTRA_RE.search(remaining)
+                or excluded_offer(remaining)):
+            return 'excluded-product'
+    elif (UNSUITABLE.search(remaining) or _EXCLUDE_MORE.search(remaining)
             or not is_ac_title(remaining, model)):
         return 'excluded-product'
     sides = set(re.findall(r'\b(indoor|outdoor)[\s_-]+unit\b', description.lower()))
     if len(sides) == 1 or re.search(r'\b(?:indoor|outdoor)[\s_-]+unit[\s_-]+only\b', description, re.I):
         return 'single-unit'
-    span = _find_model_span(t, model)
+    span = _find_model_span(t, matched_target)
     if span is None:
         return 'different-model'
     start, end, text = span
     suffix = text[end:]
     # One parenthesised repeat of the same window model, never another SKU.
-    if '/' not in model and _WINDOW_UNIT.search(text):
-        repeat = re.escape(norm_title(model)) + '|' + re.escape(str(model).strip().upper())
+    if '/' not in matched_target and _WINDOW_UNIT.search(text):
+        repeat = re.escape(norm_title(matched_target)) + '|' + re.escape(str(matched_target).strip().upper())
         suffix = re.sub(rf'(?:\((?:{repeat})\)|\[(?:{repeat})\])$', '', suffix, count=1)
-    rest = _without_pair_label(text, start, model) + ' ' + suffix
-    rest = re.sub(r'(?<![A-Z0-9])(?:R32|R410A|\d+(?:\.\d+)?(?:BTU|HP|KW|HZ|V))(?![A-Z0-9])', '', rest)
+    rest = _without_pair_label(text, start, matched_target) + ' ' + suffix
+    rest = _strip_same_model(rest, matched_target)
+    rest = re.sub(r'(?<![A-Z0-9])(?:R32|R410A|\d+(?:\.\d+)?(?:BTU|HP|KW|HZ|V|MM|CM))(?![A-Z0-9])', '', rest)
     if re.search(r'[A-Z][-_.]?\d|\d[-_.]?[A-Z]|/\s*\d{3,}', rest):
         return 'ambiguous-model'
     return None
@@ -443,3 +513,119 @@ def is_ac_title(title, model_norm):
     if ACC_RE.search(t) or ACC_EXTRA_RE.search(t) or excluded_offer(t):
         return False
     return model_in_title(t, model_norm)
+
+
+OBSERVATION_RECOVERY_FILE = 'price_recovery.json'
+OBSERVATION_RECOVERY_KIND = 'private-observation-recovery-v1'
+RETIRED_RECOVERY_MARKER = {
+    'schemaVersion': 1,
+    'kind': OBSERVATION_RECOVERY_KIND,
+    'retired': True,
+}
+_RECOVERY_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+
+def _recovery_hkt_today():
+    return (datetime.datetime.now(datetime.timezone.utc)
+            + datetime.timedelta(hours=8)).date()
+
+
+def _recovery_sha256_json(obj):
+    raw = json.dumps(obj, ensure_ascii=False, sort_keys=True,
+                     separators=(',', ':')).encode('utf-8')
+    return 'sha256:' + hashlib.sha256(raw).hexdigest()
+
+
+def is_retired_price_recovery(data):
+    """True only for the exact retired marker written when clearing an overlay."""
+    return isinstance(data, dict) and data == RETIRED_RECOVERY_MARKER
+
+
+def validate_price_recovery(data, *, today=None, allow_retired=True, allow_expired=False):
+    """Validate a private observation-recovery overlay (fail-closed).
+
+    Returns `{}` only when `allow_retired` matches `RETIRED_RECOVERY_MARKER`
+    or when `allow_expired` matches an otherwise valid expired overlay.
+    """
+    if allow_retired and is_retired_price_recovery(data):
+        return {}
+    if (not isinstance(data, dict)
+            or data.get('schemaVersion') != 1
+            or data.get('kind') != OBSERVATION_RECOVERY_KIND
+            or data.get('notOfficialBatch') is not True
+            or not isinstance(data.get('prices'), dict)
+            or not data['prices']
+            or not isinstance(data.get('reinstated'), list)):
+        raise ValueError('invalid price recovery overlay')
+    source_rev = data.get('sourceRevision')
+    if (not isinstance(source_rev, str)
+            or not re.fullmatch(r'[0-9a-f]{40}', source_rev)):
+        raise ValueError('invalid price recovery source revision')
+    dates = {}
+    for field in ('observedFrom', 'observedTo', 'validFrom', 'validUntil'):
+        value = data.get(field)
+        if not isinstance(value, str) or not _RECOVERY_DATE_RE.fullmatch(value):
+            raise ValueError('invalid price recovery dates')
+        try:
+            dates[field] = datetime.date.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError('invalid price recovery dates') from exc
+    if not (dates['validFrom'] <= dates['observedFrom'] <= dates['observedTo']
+            <= dates['validUntil']):
+        raise ValueError('invalid price recovery dates')
+    check_day = _recovery_hkt_today() if today is None else today
+    expired = dates['validUntil'] < check_day
+    if expired and not allow_expired:
+        raise ValueError('expired price recovery overlay')
+    prices = data['prices']
+    if data.get('pricesSnapshotHash') != _recovery_sha256_json(prices):
+        raise ValueError('price recovery integrity mismatch')
+    unit_offers = installed_offers = accepted_rows = 0
+    for model, entry in prices.items():
+        if not isinstance(model, str) or not model or not isinstance(entry, dict):
+            raise ValueError('invalid price recovery entry')
+        if (not isinstance(entry.get('quotes'), list) or not entry['quotes']
+                or verified_price(entry, model) != entry.get('price')):
+            raise ValueError('invalid price recovery entry')
+        updated = entry.get('updated')
+        if (not isinstance(updated, str) or not _RECOVERY_DATE_RE.fullmatch(updated)
+                or not (data['observedFrom'] <= updated <= data['observedTo'])):
+            raise ValueError('invalid price recovery entry date')
+        for quote in entry['quotes']:
+            if not isinstance(quote, dict):
+                raise ValueError('invalid price recovery quote')
+            amount = raw_amount(quote.get('amount'))
+            if amount is None or amount < MIN_QUOTE or int(amount) != amount:
+                raise ValueError('invalid price recovery quote')
+            title = quote.get('matchedTitle')
+            source = str(quote.get('nindex') or '')
+            if not new_unit(title, model, quote):
+                raise ValueError('non-compliant price recovery quote')
+            if RESALE.search(source + ' ' + str(title or '')):
+                raise ValueError('non-compliant price recovery quote')
+        unit = verified_amounts(entry, model, installed=False)
+        fitted = verified_amounts(entry, model, installed=True)
+        if not unit and not fitted:
+            raise ValueError('price recovery entry has no verified offers')
+        unit_offers += len(unit)
+        installed_offers += len(fitted)
+        accepted_rows += len(entry['quotes'])
+    if (data.get('modelCount') != len(prices)
+            or data.get('offerCount') != unit_offers + installed_offers
+            or data.get('acceptedProductRows') != accepted_rows
+            or data.get('notOfficialBatch') is not True):
+        raise ValueError('price recovery count mismatch')
+    seen_keys, seen_models = set(), set()
+    for item in data['reinstated']:
+        if not isinstance(item, dict):
+            raise ValueError('invalid price recovery reinstatement')
+        key, model = item.get('key'), item.get('model')
+        if (not isinstance(key, str) or '|' not in key
+                or not isinstance(model, str) or model not in prices
+                or key in seen_keys or model in seen_models):
+            raise ValueError('invalid price recovery reinstatement')
+        seen_keys.add(key)
+        seen_models.add(model)
+    if expired:
+        return {}
+    return data

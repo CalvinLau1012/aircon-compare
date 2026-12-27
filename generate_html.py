@@ -10,6 +10,7 @@ import json
 import os
 import csv
 import calendar
+import datetime
 import time
 import markdown
 import re
@@ -18,7 +19,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 
 from models_data import MODELS, VERSION
 import report_common
-from price_utils import snapshot_amount, verified_amounts, verified_price, num_price
+from price_utils import (snapshot_amount, verified_amounts, verified_price, num_price,
+                         OBSERVATION_RECOVERY_FILE, OBSERVATION_RECOVERY_KIND,
+                         validate_price_recovery)
 import frontend_assets
 from crawl_utils import (canonical_model_key, load_registrations, ENERGY_LEVELS,
                          load_energy_distributions, reviewed_gree_specs)
@@ -342,13 +345,57 @@ def load_prices():
         return json.load(f)
 
 
-def load_biggo():
-    """載入 BigGo 香港格價快照（biggo_prices.json：型號 → {price, merchants}）"""
-    p = os.path.join(BASE, 'biggo_prices.json')
+def _hkt_today():
+    """Today in HKT; kept separate so offline tests can pin expiry dates."""
+    return (datetime.datetime.now(datetime.timezone.utc)
+            + datetime.timedelta(hours=8)).date()
+
+
+def load_price_recovery():
+    """Load and validate the private observation-recovery overlay.
+
+    Missing file or retired marker means normal official snapshot only.
+    Malformed, stale/invalid or expired active overlays fail closed.
+    """
+    p = os.path.join(BASE, OBSERVATION_RECOVERY_FILE)
     if not os.path.exists(p):
         return {}
     with open(p, encoding='utf-8') as f:
+        data = json.load(f)
+    return validate_price_recovery(
+        data, today=_hkt_today(), allow_retired=True, allow_expired=False)
+
+
+def _load_base_biggo():
+    p = os.path.join(BASE, 'biggo_prices.json')
+    if not os.path.exists(p):
+        return None
+    with open(p, encoding='utf-8') as f:
         return json.load(f)
+
+
+def _official_supersedes(model, overlay_entry, base_entry):
+    """Official row wins only when it has valid per-offer evidence and is not older."""
+    return (isinstance(base_entry, dict) and 'quotes' in base_entry
+            and bool(verified_price(base_entry, model))
+            and str(base_entry.get('updated') or '')
+            >= str(overlay_entry.get('updated') or ''))
+
+
+def load_biggo():
+    """載入 BigGo 香港格價快照；有觀察期補充檔時逐款合併，正式較新報價優先。"""
+    base = _load_base_biggo()
+    if base is None:
+        return {}
+    recovery = load_price_recovery()
+    if not recovery:
+        return base
+    merged = dict(base)
+    for model, entry in recovery['prices'].items():
+        if model in base and _official_supersedes(model, entry, base[model]):
+            continue
+        merged[model] = entry
+    return merged
 
 
 def load_gemini():
@@ -373,6 +420,7 @@ def load_blacklist():
         data = json.load(f)
     if isinstance(data, dict):
         data = data.get('models', data)
+    raw_models = data if isinstance(data, dict) else {}
     if isinstance(data, dict):
         keys = list(data.keys())
     elif isinstance(data, list):
@@ -387,6 +435,22 @@ def load_blacklist():
             canonical.add(k)
         else:
             legacy.add(norm_model(k))
+    recovery = load_price_recovery()
+    if recovery:
+        base_biggo = _load_base_biggo() or {}
+        for item in recovery['reinstated']:
+            key, model = item['key'], item['model']
+            current = raw_models.get(key)
+            # Only the previously recorded automatic BigGo discontinuation is
+            # conditionally lifted while its observation quote still applies.
+            if (not isinstance(current, dict)
+                    or current.get('status') != 'auto_discontinued'
+                    or current.get('source') != 'biggo'):
+                continue
+            if _official_supersedes(model, recovery['prices'][model],
+                                    base_biggo.get(model)):
+                continue
+            canonical.discard(key)
     return canonical, legacy
 
 

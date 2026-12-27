@@ -118,6 +118,27 @@ def public_route(db, now=None):
     return 'direct'
 
 
+def recovery_export(recovery_path, *, today=None):
+    """Serve the validated observation-recovery overlay, or {'status': 'none'}."""
+    import json
+    import sys
+
+    repo_root = str(Path(__file__).resolve().parent.parent)
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+    import price_utils
+
+    path = Path(recovery_path)
+    if not path.exists():
+        return {'status': 'none'}
+    doc = json.loads(path.read_text(encoding='utf-8'))
+    validated = price_utils.validate_price_recovery(
+        doc, today=today, allow_retired=True, allow_expired=True)
+    if not validated:
+        return {'status': 'none'}
+    return {'status': 'ok', 'recovery': validated}
+
+
 def usage_app(database, secret, allocation, *, export_config=None):
     """WSGI endpoint behind TLS. Only local policy supplies the window and allowance."""
     import hmac
@@ -150,6 +171,8 @@ def usage_app(database, secret, allocation, *, export_config=None):
                     raise ValueError('export database mismatch')
                 export = chain_export if path == '/chain' else completed_export
                 return reply('200 OK', export(export_config))
+            if path == '/recovery' and not data:
+                return reply('200 OK', recovery_export(Path(database).parent / 'price_recovery.json'))
             with closing(sqlite3.connect(uri, uri=True)) as db:
                 if path == '/public-route' and not data:
                     return reply('200 OK', {'route': public_route(db)})

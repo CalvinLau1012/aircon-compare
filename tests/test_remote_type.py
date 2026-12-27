@@ -50,11 +50,10 @@ def test_real_accessory_or_exclusion_still_wins(suffix):
 
 
 @pytest.mark.parametrize('title,model', [
-    (BASE + ' [遙控型]', MODEL), (BASE + ' [淨冷遙控器]', MODEL),
-    (FEATURE, '42QHE009VS'), (FEATURE.replace('/', ' '), MODEL),
+    (BASE + ' [淨冷遙控器]', MODEL),
+    (FEATURE, '42QHE009VS'),
     (FEATURE.replace('38QHE009VS', '38QHE012VS'), MODEL),
-    ('RA-08RF 分體機 [淨冷遙控型]', 'RA-08RF'),
-    ('42QHE009VS 分體機 連遙控器', MODEL),
+    ('42QHE009VS 分體機 連遙控器 38QHE012VS', MODEL),
     (MODEL + ' 單售遙控器 [冷暖遙控型]', MODEL),
 ])
 def test_no_general_remote_exception(title, model):

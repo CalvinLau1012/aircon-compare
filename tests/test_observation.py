@@ -35,7 +35,8 @@ def test_still_ambiguous(prefix, model):
 
 
 def test_require_pair():
-    assert not f._extract_price({'list': [row(model='SRK25DDH1'), row(model=PAIR+'X')]}, PAIR)
+    assert not f._extract_price({'list': [dict(row(model='SRK25DDH1'), nindex='hk_ec_unknown'), row(model=PAIR+'X')]}, PAIR)
+    assert not f._extract_price({'list': [row(model='SRK25DDH1/SRC25DDH1X')]}, PAIR)
 
 
 def test_spread_boundaries():

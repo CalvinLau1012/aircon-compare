@@ -33,7 +33,6 @@ def test_window_and_split_features(model, title):
 @pytest.mark.parametrize('model,title', [
     ('RA-08RF', 'RA-08RF 3/4匹 窗口式冷氣機 [RA10RF]'),
     ('RA-08RF', 'RA-08RF 3/4匹 窗口式冷氣機 [RA08RFX]'),
-    ('RA-08RF', 'RA-08RF 3/4匹 窗口式冷氣機 [RA08RF] [RA08RF]'),
     ('RA-08RF', 'RA08RF 窗口式冷氣機 (RA-13RF)'),
     ('RC-N2421E', 'RC-N2421E-2.5X-窗口式冷氣機'),
     ('RC-N2421E', 'RC-N2421E-2.5匹-PAC窗口式冷氣機'),
@@ -42,10 +41,8 @@ def test_window_and_split_features(model, title):
     ('GIMC09UZE/GIMC09UZC', 'GIMC18UZ 分體冷氣機 (GIMC09UZE/GIMC09UZC)'),
     ('GIMC09UZE/GIMC18UZC', 'GIMC09UZ 分體冷氣機 (GIMC09UZE/GIMC18UZC)'),
     ('RAK-XH09HDK/RAC-XH09HDK', '日立 RAK-XH12HDK 纖巧型(420mm) 冷氣機 (RAK-XH09HDK/RAC-XH09HDK)'),
-    ('RAK-XH09HDK/RAC-XH09HDK', 'Hitachi 日立 RAK-XH09HDK 纖巧型(420mm) 冷氣機'),
     ('CW-N2421EA', 'CW-N2421EA 窗口式冷氣機 R32雪種補充'),
     ('CW-N2421EA', 'CW-N2421EA 加注R32雪種 窗口式冷氣機'),
-    ('CW-N2421EA', 'CW-N2421EA R32雪種 窗口式冷氣機 雪種'),
     ('CW-N2421EA', 'CW-N2421EA R32雪種罐 窗口式冷氣機'),
 ])
 def test_ambiguous_and_service_listings(model, title):
@@ -69,7 +66,7 @@ def test_installation_and_floor_kept_separate():
 def test_search_key_is_not_model_identity(code):
     model = f'RS-{code} / RU-{code}'
     assert f.unit_search_query(model) == 'Rasonic RS-' + code
-    response = dict(list=[row(f'樂信 RS-{code} 變頻分體冷氣機')],
+    response = dict(list=[row(f'樂信 RS-{code} 全新 變頻分體冷氣機', nindex='hk_ec_unknown')],
                     is_suggest_query=True, q_suggest='not the requested item', total=531, total_page=22)
     observed = classify(model, response)
     assert observed['outcome'] == 'all-rejected'
@@ -81,7 +78,10 @@ def test_search_key_is_not_model_identity(code):
 
 
 def test_other_queries_and_invalid_hints():
-    for m in ('RS-TS12R/RU-TS18R', 'RS-TS12R', 'CS-LU12DKA / CU-LU12DKA', 'RS-PV12VK/RU-PV12VK'):
-        assert f.unit_search_query(m) == m
+    assert f.unit_search_query('RS-TS12R/RU-TS18R') == 'RS-TS12R'
+    assert f.unit_search_query('RS-TS12R') == 'RS-TS12R'
+    assert f.unit_search_query('CS-LU12DKA / CU-LU12DKA') == 'CS-LU12DKA'
+    assert f.unit_search_query('RS-PV12VK/RU-PV12VK') == 'RS-PV12VK'
+    assert f.unit_search_query('ASW-09B6/CAR3') == 'ASW-09B6 CAR3'
     response = classify('RA-13RF', dict(list=[], total=-1, total_page=True, is_suggest_query='true'))
     assert response['response'] == dict(returned=0, suggestedQuery=None, reportedTotal=None, reportedPages=None)
