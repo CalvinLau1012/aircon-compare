@@ -67,7 +67,15 @@
     "HSU-25VTH21",
     "MW-07CRF8F",
     "MW-09CRF8F",
-    "MW-12CRF8F"
+    "MW-12CRF8F",
+    "MSFQ-09CRN8",
+    "MSFQ-12CRN8",
+    "MSFQ-18CRN8",
+    "MSFQ-24CRN8",
+    "RS-NA90R / RU-NA90R",
+    "RS-NA120R / RU-NA120R",
+    "RS-NA180R / RU-NA180R",
+    "RS-NA240R / RU-NA240R"
   ],
   "missingCanonicalModels": [
     "WRK07MIZH1",
@@ -127,7 +135,15 @@
     "HSU25VTH21",
     "MW07CRF8F",
     "MW09CRF8F",
-    "MW12CRF8F"
+    "MW12CRF8F",
+    "MSFQ09CRN8",
+    "MSFQ12CRN8",
+    "MSFQ18CRN8",
+    "MSFQ24CRN8",
+    "RSNA90RRUNA90R",
+    "RSNA120RRUNA120R",
+    "RSNA180RRUNA180R",
+    "RSNA240RRUNA240R"
   ],
   "coveragePendingReasons": {
     "42HWSC09VW/36HWSC09VC": "source-route-not-configured",
@@ -172,6 +188,10 @@
     "HW-12TR": "source-route-not-configured",
     "HW-18TR": "source-route-not-configured",
     "HW-24TR": "source-route-not-configured",
+    "MSFQ-09CRN8": "source-route-not-configured",
+    "MSFQ-12CRN8": "source-route-not-configured",
+    "MSFQ-18CRN8": "source-route-not-configured",
+    "MSFQ-24CRN8": "source-route-not-configured",
     "MW-07CRF8F": "source-route-not-configured",
     "MW-09CRF8F": "source-route-not-configured",
     "MW-12CRF8F": "source-route-not-configured",
@@ -181,6 +201,10 @@
     "RS-LZ12DK/RU-LZ12DK": "source-route-not-configured",
     "RS-LZ18DK/RU-LZ18DK": "source-route-not-configured",
     "RS-LZ9DK/RU-LZ9DK": "source-route-not-configured",
+    "RS-NA120R / RU-NA120R": "source-route-not-configured",
+    "RS-NA180R / RU-NA180R": "source-route-not-configured",
+    "RS-NA240R / RU-NA240R": "source-route-not-configured",
+    "RS-NA90R / RU-NA90R": "source-route-not-configured",
     "WRK07MIZH1": "stage-source-did-not-cover-target",
     "WRK09MIZH1": "stage-source-did-not-cover-target",
     "WRK12MIC1": "source-route-not-configured",
@@ -193,7 +217,7 @@
     "schemaVersion": 1,
     "kind": "aircon-official-coverage-observation",
     "decision": "queue-kept-pending-coverage",
-    "observedAt": "2026-12-27T20:56:01Z",
+    "observedAt": "2026-12-29T00:47:52Z",
     "observedAtKind": "batch-attempt",
     "stage": 1,
     "targetScoped": true,
@@ -269,7 +293,15 @@
         "HSU-25VTH21",
         "MW-07CRF8F",
         "MW-09CRF8F",
-        "MW-12CRF8F"
+        "MW-12CRF8F",
+        "MSFQ-09CRN8",
+        "MSFQ-12CRN8",
+        "MSFQ-18CRN8",
+        "MSFQ-24CRN8",
+        "RS-NA90R / RU-NA90R",
+        "RS-NA120R / RU-NA120R",
+        "RS-NA180R / RU-NA180R",
+        "RS-NA240R / RU-NA240R"
       ],
       "canonicalModels": [
         "WRK07MIZH1",
@@ -341,9 +373,17 @@
         "HSU25VTH21",
         "MW07CRF8F",
         "MW09CRF8F",
-        "MW12CRF8F"
+        "MW12CRF8F",
+        "MSFQ09CRN8",
+        "MSFQ12CRN8",
+        "MSFQ18CRN8",
+        "MSFQ24CRN8",
+        "RSNA90RRUNA90R",
+        "RSNA120RRUNA120R",
+        "RSNA180RRUNA180R",
+        "RSNA240RRUNA240R"
       ],
-      "hash": "sha256:387bc1bae67d710c0405c0f4dc1350cfedb98fdf7c1e5a982bc154ce76e5a7e7",
+      "hash": "sha256:a8cf56548292790e9ba562b86c37813b3cc0407d2d8ee53b55f849a1f409c22e",
       "missingModels": [
         "WRK07MIZH1",
         "WRK09MIZH1",
@@ -402,7 +442,15 @@
         "HSU-25VTH21",
         "MW-07CRF8F",
         "MW-09CRF8F",
-        "MW-12CRF8F"
+        "MW-12CRF8F",
+        "MSFQ-09CRN8",
+        "MSFQ-12CRN8",
+        "MSFQ-18CRN8",
+        "MSFQ-24CRN8",
+        "RS-NA90R / RU-NA90R",
+        "RS-NA120R / RU-NA120R",
+        "RS-NA180R / RU-NA180R",
+        "RS-NA240R / RU-NA240R"
       ],
       "missingCanonicalModels": [
         "WRK07MIZH1",
@@ -462,7 +510,15 @@
         "HSU25VTH21",
         "MW07CRF8F",
         "MW09CRF8F",
-        "MW12CRF8F"
+        "MW12CRF8F",
+        "MSFQ09CRN8",
+        "MSFQ12CRN8",
+        "MSFQ18CRN8",
+        "MSFQ24CRN8",
+        "RSNA90RRUNA90R",
+        "RSNA120RRUNA120R",
+        "RSNA180RRUNA180R",
+        "RSNA240RRUNA240R"
       ],
       "scriptCoveragePending": [],
       "reasons": {
@@ -508,6 +564,10 @@
         "HW-12TR": "source-route-not-configured",
         "HW-18TR": "source-route-not-configured",
         "HW-24TR": "source-route-not-configured",
+        "MSFQ-09CRN8": "source-route-not-configured",
+        "MSFQ-12CRN8": "source-route-not-configured",
+        "MSFQ-18CRN8": "source-route-not-configured",
+        "MSFQ-24CRN8": "source-route-not-configured",
         "MW-07CRF8F": "source-route-not-configured",
         "MW-09CRF8F": "source-route-not-configured",
         "MW-12CRF8F": "source-route-not-configured",
@@ -517,6 +577,10 @@
         "RS-LZ12DK/RU-LZ12DK": "source-route-not-configured",
         "RS-LZ18DK/RU-LZ18DK": "source-route-not-configured",
         "RS-LZ9DK/RU-LZ9DK": "source-route-not-configured",
+        "RS-NA120R / RU-NA120R": "source-route-not-configured",
+        "RS-NA180R / RU-NA180R": "source-route-not-configured",
+        "RS-NA240R / RU-NA240R": "source-route-not-configured",
+        "RS-NA90R / RU-NA90R": "source-route-not-configured",
         "WRK07MIZH1": "stage-source-did-not-cover-target",
         "WRK09MIZH1": "stage-source-did-not-cover-target",
         "WRK12MIC1": "source-route-not-configured",
@@ -528,7 +592,7 @@
     },
     "emsd": {
       "input": "emsd_空調能源標籤.csv",
-      "snapshotHash": "sha256:bc881a8e2d5f0393ed53d2c6ee7b1d7cd958e7eff28f680ad03976a371ca8924"
+      "snapshotHash": "sha256:00045563ec011521b8beb5d831bbe86ffdfaa1f782a4e299e508f2d2ac2dc25a"
     },
     "routes": {
       "WRK07MIZH1": {
@@ -1020,6 +1084,62 @@
         "source": null,
         "reason": "source-route-not-configured",
         "supported": false
+      },
+      "MSFQ-09CRN8": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "MSFQ-12CRN8": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "MSFQ-18CRN8": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "MSFQ-24CRN8": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "RS-NA90R / RU-NA90R": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "RS-NA120R / RU-NA120R": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "RS-NA180R / RU-NA180R": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
+      },
+      "RS-NA240R / RU-NA240R": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
       }
     },
     "scripts": [
@@ -1110,13 +1230,13 @@
             "MITSUBISHIHEAVY": 2
           },
           "targetsFound": [],
-          "sourceAcquiredAt": "2026-12-27T20:56:13Z",
+          "sourceAcquiredAt": "2026-12-29T00:48:03Z",
           "sourceAcquiredAtKind": "verified-official-fetch",
           "cataloguePagesFromCache": 0,
-          "catalogueObservedAt": "2026-12-27T20:56:01Z"
+          "catalogueObservedAt": "2026-12-29T00:47:52Z"
         },
         "staged": {
-          "sha256": "sha256:0e42150f4de1642141c245e1796bd3474afde96387bbe182d4dccc60778c54e5",
+          "sha256": "sha256:f97e2fe970afb71be5773a069fd9bd6ce174a12b1a05782858311048045e4440",
           "size": 8158,
           "validJson": true,
           "evidenceModels": [
@@ -1157,8 +1277,8 @@
       }
     ],
     "previousSnapshot": null,
-    "identityHash": "sha256:ac8bbb2c9aaa2fff95e2f64a5c66575dfe22300a49887e449c874b618c3b60a1"
+    "identityHash": "sha256:1158a2ebcf7d6e80a3be4f9c0d2ac6de7c98c5832b2ec60a53f03b2124b5d66c"
   },
-  "generatedAt": "2026-12-27T20:56:01Z",
+  "generatedAt": "2026-12-29T00:47:52Z",
   "source": "run_official_batch.py"
 }

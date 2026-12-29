@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "retrievedAt": "2026-12-27T20:55:41Z",
+  "retrievedAt": "2026-12-29T00:47:22Z",
   "sourceUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
   "success": true,
   "pageCount": 1,
-  "totalRows": 1741,
+  "totalRows": 1743,
   "perPageRows": [
-    1741
+    1743
   ],
-  "datasetHash": "sha256:bc881a8e2d5f0393ed53d2c6ee7b1d7cd958e7eff28f680ad03976a371ca8924",
-  "archiveHash": "sha256:be53235fd6e1b07a191f7fed09b51d9526c19d9376270f23756e8f6c32230e08",
+  "datasetHash": "sha256:00045563ec011521b8beb5d831bbe86ffdfaa1f782a4e299e508f2d2ac2dc25a",
+  "archiveHash": "sha256:242281dd534bb5f63f164541f3b4c608a9fc1a50a749ce6b8f6230ac9301f86b",
   "pages": [
     {
       "page": 1,
       "sourceKind": "emsd-open-data-csv",
-      "byteLength": 912230,
-      "sha256": "sha256:f8b105c309ac3ee1307317ad4a92e331f96ebff495f9276b2525502ff5bf2776",
-      "lastModified": "Mon, 21 Dec 2026 02:02:39 GMT",
+      "byteLength": 914192,
+      "sha256": "sha256:55caccfc72ccbe6738c5da7cc2a19cde6cbc6f6841192db535a8e873aac54571",
+      "lastModified": "Mon, 28 Dec 2026 03:21:55 GMT",
       "etag": null
     }
   ],
@@ -26,7 +26,7 @@
   "privateArchive": {
     "persisted": true,
     "adapter": "github-release-asset",
-    "archiveHash": "sha256:be53235fd6e1b07a191f7fed09b51d9526c19d9376270f23756e8f6c32230e08",
+    "archiveHash": "sha256:242281dd534bb5f63f164541f3b4c608a9fc1a50a749ce6b8f6230ac9301f86b",
     "verified": true,
     "durableRemote": true,
     "retentionDays": 90
@@ -35,15 +35,15 @@
     {
       "persisted": true,
       "adapter": "github-release-asset",
-      "archiveHash": "sha256:be53235fd6e1b07a191f7fed09b51d9526c19d9376270f23756e8f6c32230e08",
+      "archiveHash": "sha256:242281dd534bb5f63f164541f3b4c608a9fc1a50a749ce6b8f6230ac9301f86b",
       "verified": true,
       "durableRemote": true,
       "retentionDays": 90,
       "sourceKind": "emsd-open-data-csv",
       "sourceUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
       "resolvedUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
-      "byteLength": 912230,
-      "sha256": "sha256:f8b105c309ac3ee1307317ad4a92e331f96ebff495f9276b2525502ff5bf2776"
+      "byteLength": 914192,
+      "sha256": "sha256:55caccfc72ccbe6738c5da7cc2a19cde6cbc6f6841192db535a8e873aac54571"
     }
   ]
 }

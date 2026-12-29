@@ -1418,9 +1418,81 @@
       "key": "MIDEA|MW12CRF8F",
       "model": "MW-12CRF8F",
       "status": "pending"
+    },
+    {
+      "brand": "美的",
+      "evidence": [],
+      "firstSeen": "2026-12-29",
+      "firstSeenAt": "2026-12-29T00:47:22Z",
+      "key": "MIDEA|MSFQ09CRN8",
+      "model": "MSFQ-09CRN8",
+      "status": "pending"
+    },
+    {
+      "brand": "美的",
+      "evidence": [],
+      "firstSeen": "2026-12-29",
+      "firstSeenAt": "2026-12-29T00:47:22Z",
+      "key": "MIDEA|MSFQ12CRN8",
+      "model": "MSFQ-12CRN8",
+      "status": "pending"
+    },
+    {
+      "brand": "美的",
+      "evidence": [],
+      "firstSeen": "2026-12-29",
+      "firstSeenAt": "2026-12-29T00:47:22Z",
+      "key": "MIDEA|MSFQ18CRN8",
+      "model": "MSFQ-18CRN8",
+      "status": "pending"
+    },
+    {
+      "brand": "美的",
+      "evidence": [],
+      "firstSeen": "2026-12-29",
+      "firstSeenAt": "2026-12-29T00:47:22Z",
+      "key": "MIDEA|MSFQ24CRN8",
+      "model": "MSFQ-24CRN8",
+      "status": "pending"
+    },
+    {
+      "brand": "樂信牌",
+      "evidence": [],
+      "firstSeen": "2026-12-29",
+      "firstSeenAt": "2026-12-29T00:47:22Z",
+      "key": "RASONIC|RSNA90RRUNA90R",
+      "model": "RS-NA90R / RU-NA90R",
+      "status": "pending"
+    },
+    {
+      "brand": "樂信牌",
+      "evidence": [],
+      "firstSeen": "2026-12-29",
+      "firstSeenAt": "2026-12-29T00:47:22Z",
+      "key": "RASONIC|RSNA120RRUNA120R",
+      "model": "RS-NA120R / RU-NA120R",
+      "status": "pending"
+    },
+    {
+      "brand": "樂信牌",
+      "evidence": [],
+      "firstSeen": "2026-12-29",
+      "firstSeenAt": "2026-12-29T00:47:22Z",
+      "key": "RASONIC|RSNA180RRUNA180R",
+      "model": "RS-NA180R / RU-NA180R",
+      "status": "pending"
+    },
+    {
+      "brand": "樂信牌",
+      "evidence": [],
+      "firstSeen": "2026-12-29",
+      "firstSeenAt": "2026-12-29T00:47:22Z",
+      "key": "RASONIC|RSNA240RRUNA240R",
+      "model": "RS-NA240R / RU-NA240R",
+      "status": "pending"
     }
   ],
   "kind": "aircon-price-demand",
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22T21:40:34Z"
+  "updatedAt": "2026-12-29T00:47:22Z"
 }
