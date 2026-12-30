@@ -217,7 +217,7 @@
     "schemaVersion": 1,
     "kind": "aircon-official-coverage-observation",
     "decision": "queue-kept-pending-coverage",
-    "observedAt": "2026-12-29T22:22:24Z",
+    "observedAt": "2026-12-30T22:21:29Z",
     "observedAtKind": "batch-attempt",
     "stage": 1,
     "targetScoped": true,
@@ -1221,23 +1221,27 @@
             "GWA2124BR"
           ],
           "failureReasons": {},
-          "catalogPages": 9,
-          "cataloguePagesAttempted": 9,
+          "catalogPages": 10,
+          "cataloguePagesAttempted": 10,
           "cataloguePagesFailed": 0,
           "catalogueFailureReasons": {},
           "pageCounts": {
-            "GREE": 7,
+            "GREE": 8,
             "MITSUBISHIHEAVY": 2
           },
-          "targetsFound": [],
-          "sourceAcquiredAt": "2026-12-29T22:22:40Z",
+          "targetsFound": [
+            "GWT07ES",
+            "GWT09ES",
+            "GWT12ES"
+          ],
+          "sourceAcquiredAt": "2026-12-30T22:21:41Z",
           "sourceAcquiredAtKind": "verified-official-fetch",
           "cataloguePagesFromCache": 0,
-          "catalogueObservedAt": "2026-12-29T22:22:24Z"
+          "catalogueObservedAt": "2026-12-30T22:21:29Z"
         },
         "staged": {
-          "sha256": "sha256:a3d8f2ff65344743893331b4fd3f17edefb46245f227dde210d3ed802c31f3b2",
-          "size": 8158,
+          "sha256": "sha256:bcd2ae247f02e88fa5f78694b98eab8270afd88b20f97e34abf24d50058c4fd2",
+          "size": 8643,
           "validJson": true,
           "evidenceModels": [
             "CATALOG",
@@ -1277,8 +1281,8 @@
       }
     ],
     "previousSnapshot": null,
-    "identityHash": "sha256:9d86a4586c5899b4a4ae1967bf7b4119ee158f16cecd1825444a46b6778a03cb"
+    "identityHash": "sha256:94326886798dfc3430184344d354d3dbd5df08a9c71e1565e162539fd9ad12d9"
   },
-  "generatedAt": "2026-12-29T22:22:24Z",
+  "generatedAt": "2026-12-30T22:21:29Z",
   "source": "run_official_batch.py"
 }
