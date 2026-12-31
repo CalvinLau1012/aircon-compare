@@ -75,7 +75,8 @@
     "RS-NA90R / RU-NA90R",
     "RS-NA120R / RU-NA120R",
     "RS-NA180R / RU-NA180R",
-    "RS-NA240R / RU-NA240R"
+    "RS-NA240R / RU-NA240R",
+    "BWC18FV"
   ],
   "missingCanonicalModels": [
     "WRK07MIZH1",
@@ -143,7 +144,8 @@
     "RSNA90RRUNA90R",
     "RSNA120RRUNA120R",
     "RSNA180RRUNA180R",
-    "RSNA240RRUNA240R"
+    "RSNA240RRUNA240R",
+    "BWC18FV"
   ],
   "coveragePendingReasons": {
     "42HWSC09VW/36HWSC09VC": "source-route-not-configured",
@@ -155,6 +157,7 @@
     "BWC07FV": "source-route-not-configured",
     "BWC09FV": "source-route-not-configured",
     "BWC12FV": "source-route-not-configured",
+    "BWC18FV": "source-route-not-configured",
     "CS-BU12DKA / CU-BU12DKA": "source-route-not-configured",
     "CS-BU18DKA / CU-BU18DKA": "source-route-not-configured",
     "CS-BU9DKA / CU-BU9DKA": "source-route-not-configured",
@@ -217,7 +220,7 @@
     "schemaVersion": 1,
     "kind": "aircon-official-coverage-observation",
     "decision": "queue-kept-pending-coverage",
-    "observedAt": "2026-12-30T22:21:29Z",
+    "observedAt": "2026-12-31T22:06:35Z",
     "observedAtKind": "batch-attempt",
     "stage": 1,
     "targetScoped": true,
@@ -301,7 +304,8 @@
         "RS-NA90R / RU-NA90R",
         "RS-NA120R / RU-NA120R",
         "RS-NA180R / RU-NA180R",
-        "RS-NA240R / RU-NA240R"
+        "RS-NA240R / RU-NA240R",
+        "BWC18FV"
       ],
       "canonicalModels": [
         "WRK07MIZH1",
@@ -381,9 +385,10 @@
         "RSNA90RRUNA90R",
         "RSNA120RRUNA120R",
         "RSNA180RRUNA180R",
-        "RSNA240RRUNA240R"
+        "RSNA240RRUNA240R",
+        "BWC18FV"
       ],
-      "hash": "sha256:a8cf56548292790e9ba562b86c37813b3cc0407d2d8ee53b55f849a1f409c22e",
+      "hash": "sha256:72f5afeb78b2d38b73f7bbd2457934c510dd1c900eeb0b68994a2fa4bf12ef4b",
       "missingModels": [
         "WRK07MIZH1",
         "WRK09MIZH1",
@@ -450,7 +455,8 @@
         "RS-NA90R / RU-NA90R",
         "RS-NA120R / RU-NA120R",
         "RS-NA180R / RU-NA180R",
-        "RS-NA240R / RU-NA240R"
+        "RS-NA240R / RU-NA240R",
+        "BWC18FV"
       ],
       "missingCanonicalModels": [
         "WRK07MIZH1",
@@ -518,7 +524,8 @@
         "RSNA90RRUNA90R",
         "RSNA120RRUNA120R",
         "RSNA180RRUNA180R",
-        "RSNA240RRUNA240R"
+        "RSNA240RRUNA240R",
+        "BWC18FV"
       ],
       "scriptCoveragePending": [],
       "reasons": {
@@ -531,6 +538,7 @@
         "BWC07FV": "source-route-not-configured",
         "BWC09FV": "source-route-not-configured",
         "BWC12FV": "source-route-not-configured",
+        "BWC18FV": "source-route-not-configured",
         "CS-BU12DKA / CU-BU12DKA": "source-route-not-configured",
         "CS-BU18DKA / CU-BU18DKA": "source-route-not-configured",
         "CS-BU9DKA / CU-BU9DKA": "source-route-not-configured",
@@ -592,7 +600,7 @@
     },
     "emsd": {
       "input": "emsd_空調能源標籤.csv",
-      "snapshotHash": "sha256:00045563ec011521b8beb5d831bbe86ffdfaa1f782a4e299e508f2d2ac2dc25a"
+      "snapshotHash": "sha256:ad3c43fd6fcdda68691da05e6dd6c54f2beed70ac38f0e3c6ef3e4db6cee91e8"
     },
     "routes": {
       "WRK07MIZH1": {
@@ -1140,6 +1148,13 @@
         "source": null,
         "reason": "source-route-not-configured",
         "supported": false
+      },
+      "BWC18FV": {
+        "brand": null,
+        "stage": null,
+        "source": null,
+        "reason": "source-route-not-configured",
+        "supported": false
       }
     },
     "scripts": [
@@ -1234,13 +1249,13 @@
             "GWT09ES",
             "GWT12ES"
           ],
-          "sourceAcquiredAt": "2026-12-30T22:21:41Z",
+          "sourceAcquiredAt": "2026-12-31T22:06:48Z",
           "sourceAcquiredAtKind": "verified-official-fetch",
           "cataloguePagesFromCache": 0,
-          "catalogueObservedAt": "2026-12-30T22:21:29Z"
+          "catalogueObservedAt": "2026-12-31T22:06:35Z"
         },
         "staged": {
-          "sha256": "sha256:bcd2ae247f02e88fa5f78694b98eab8270afd88b20f97e34abf24d50058c4fd2",
+          "sha256": "sha256:cd718da042c58d91a5a2ba1b87cf68a1f84cae702bba9e8d22cb2a9f3a386b62",
           "size": 8643,
           "validJson": true,
           "evidenceModels": [
@@ -1281,8 +1296,8 @@
       }
     ],
     "previousSnapshot": null,
-    "identityHash": "sha256:94326886798dfc3430184344d354d3dbd5df08a9c71e1565e162539fd9ad12d9"
+    "identityHash": "sha256:52217df804658d1eaa26867e792ee1274ea6568b8c0cc625581f880789940fce"
   },
-  "generatedAt": "2026-12-30T22:21:29Z",
+  "generatedAt": "2026-12-31T22:06:35Z",
   "source": "run_official_batch.py"
 }

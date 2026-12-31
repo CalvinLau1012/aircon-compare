@@ -1538,9 +1538,18 @@
       "key": "RASONIC|RSNA240RRUNA240R",
       "model": "RS-NA240R / RU-NA240R",
       "status": "pending"
+    },
+    {
+      "brand": "白朗",
+      "evidence": [],
+      "firstSeen": "2026-12-31",
+      "firstSeenAt": "2026-12-31T22:06:11Z",
+      "key": "白朗|BWC18FV",
+      "model": "BWC18FV",
+      "status": "pending"
     }
   ],
   "kind": "aircon-price-demand",
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T22:22:01Z"
+  "updatedAt": "2026-12-31T22:06:11Z"
 }

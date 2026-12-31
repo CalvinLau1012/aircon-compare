@@ -1,14 +1,14 @@
 {
-  "retrievedAt": "2026-12-30T22:21:07Z",
+  "retrievedAt": "2026-12-31T22:06:11Z",
   "sourceUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
   "success": true,
   "pagesExpected": 1,
   "pagesFetched": 1,
-  "totalRows": 1743,
+  "totalRows": 1744,
   "aborted": false,
   "error": null,
   "perPageRows": [
-    1743
+    1744
   ],
   "sourceMode": "csv-only",
   "transportUnits": "csv-files",
@@ -22,13 +22,13 @@
       "resolvedUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
       "status": 200,
       "notModified": false,
-      "byteLength": 914192,
-      "sha256": "sha256:55caccfc72ccbe6738c5da7cc2a19cde6cbc6f6841192db535a8e873aac54571",
-      "fetchedAt": "2026-12-30T22:21:07Z",
-      "lastModified": "Mon, 28 Dec 2026 03:21:55 GMT",
+      "byteLength": 914339,
+      "sha256": "sha256:7880c3fd597428f51a3866a4917fb03b141c53f3e335245d914a3e2e738ca8c8",
+      "fetchedAt": "2026-12-31T22:06:11Z",
+      "lastModified": "Thu, 31 Dec 2026 10:12:06 GMT",
       "etag": null,
       "encoding": "utf-8-sig",
-      "rowCount": 1743,
+      "rowCount": 1744,
       "catalog": {
         "mode": "catalog",
         "datasetId": "hk-emsd-emsd1-meels-listed-models",
@@ -37,11 +37,11 @@
         "catalogApiUrl": "https://data.gov.hk/en-data/api/3/action/package_show?id=hk-emsd-emsd1-meels-listed-models",
         "datasetPageUrl": "https://data.gov.hk/en-data/dataset/hk-emsd-emsd1-meels-listed-models",
         "resolvedCsvUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
-        "resolvedAt": "2026-12-30T22:21:04Z",
+        "resolvedAt": "2026-12-31T22:06:08Z",
         "fallbackReason": null
       }
     },
-    "rowCount": 1743,
+    "rowCount": 1744,
     "excludedRowCount": 1496,
     "baseline": {
       "registrationCount": 1743,
@@ -59,9 +59,9 @@
     "catalogApiUrl": "https://data.gov.hk/en-data/api/3/action/package_show?id=hk-emsd-emsd1-meels-listed-models",
     "datasetPageUrl": "https://data.gov.hk/en-data/dataset/hk-emsd-emsd1-meels-listed-models",
     "resolvedCsvUrl": "https://www.emsd.gov.hk/energylabel/files/meels_rac.csv",
-    "resolvedAt": "2026-12-30T22:21:04Z",
-    "catalogFetchedAt": "2026-12-30T22:21:04Z"
+    "resolvedAt": "2026-12-31T22:06:08Z",
+    "catalogFetchedAt": "2026-12-31T22:06:08Z"
   },
-  "datasetHash": "sha256:00045563ec011521b8beb5d831bbe86ffdfaa1f782a4e299e508f2d2ac2dc25a",
-  "rawReceiptHash": "sha256:be66a7c8304d017258f0dca68d5c1460f6614d2c886042159807c0f884b6074c"
+  "datasetHash": "sha256:ad3c43fd6fcdda68691da05e6dd6c54f2beed70ac38f0e3c6ef3e4db6cee91e8",
+  "rawReceiptHash": "sha256:59974e652ea0af8c569c532c855e975c24e83cfc05438f2801ca892c150127ee"
 }
