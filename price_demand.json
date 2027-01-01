@@ -1540,6 +1540,12 @@
       "status": "pending"
     },
     {
+      "aliases": [
+        {
+          "brand": "白朗",
+          "model": "BWC18FV"
+        }
+      ],
       "brand": "白朗",
       "evidence": [],
       "firstSeen": "2026-12-31",
@@ -1551,5 +1557,5 @@
   ],
   "kind": "aircon-price-demand",
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31T22:06:11Z"
+  "updatedAt": "2027-01-01T22:28:24Z"
 }

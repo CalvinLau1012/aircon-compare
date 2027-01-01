@@ -220,7 +220,7 @@
     "schemaVersion": 1,
     "kind": "aircon-official-coverage-observation",
     "decision": "queue-kept-pending-coverage",
-    "observedAt": "2026-12-31T22:06:35Z",
+    "observedAt": "2027-01-01T22:28:46Z",
     "observedAtKind": "batch-attempt",
     "stage": 1,
     "targetScoped": true,
@@ -1249,13 +1249,13 @@
             "GWT09ES",
             "GWT12ES"
           ],
-          "sourceAcquiredAt": "2026-12-31T22:06:48Z",
+          "sourceAcquiredAt": "2027-01-01T22:29:01Z",
           "sourceAcquiredAtKind": "verified-official-fetch",
           "cataloguePagesFromCache": 0,
-          "catalogueObservedAt": "2026-12-31T22:06:35Z"
+          "catalogueObservedAt": "2027-01-01T22:28:46Z"
         },
         "staged": {
-          "sha256": "sha256:cd718da042c58d91a5a2ba1b87cf68a1f84cae702bba9e8d22cb2a9f3a386b62",
+          "sha256": "sha256:6089019dd845943f2f5a7268cdc18ab3678c924896b087c37c27716bd8e5ce64",
           "size": 8643,
           "validJson": true,
           "evidenceModels": [
@@ -1296,8 +1296,8 @@
       }
     ],
     "previousSnapshot": null,
-    "identityHash": "sha256:52217df804658d1eaa26867e792ee1274ea6568b8c0cc625581f880789940fce"
+    "identityHash": "sha256:963d6b5dbe98e3b2fc31152336cf4d9ee91d686ab6e2e5c5f0092f0cc8747633"
   },
-  "generatedAt": "2026-12-31T22:06:35Z",
+  "generatedAt": "2027-01-01T22:28:46Z",
   "source": "run_official_batch.py"
 }
